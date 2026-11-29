@@ -199,16 +199,25 @@ export function buildWorkout(prefs: GuidedPrefs, minutes: number, focus: Focus, 
   for (const slot of shape) { if (mains() >= count) break; add(pick(slot), part); }
   /* Short of moves for her gear: fill from anything she can do in the focus's patterns. */
   for (const slot of shape) { if (mains() >= count) break; add(pick(slot.split(':')[0] as Pattern), part); }
-  if (focus !== 'Stretch it out') add(pick('stretch'), 'cooldown');
   const workout = { title: focus, focus, minutes, steps };
   /* FILL THE TIME SHE GAVE. Two sets of five moves is about 20 minutes; if
      she has 30, add a set to the main moves, one at a time, up to four. */
   const cap = prefs.level === 'New to this' ? 3 : 4;
-  for (let round = 0; round < 12 && estimateMinutes(workout) < minutes * 0.85; round += 1) {
+  /* Every move at its set cap and still short (a new lifter's 60 minutes
+     came out at about 43): the coach adds another move, up to three more,
+     the way a trainer fills the hour rather than cutting it short. Only for
+     45 minutes and up: a short session keeps its move count. */
+  let added = 0;
+  for (let round = 0; round < 30 && estimateMinutes(workout) < minutes * 0.85; round += 1) {
     const open = steps.filter(step => step.part === 'main' && step.sets < cap);
-    if (!open.length) break;
-    open.sort((a, b) => a.sets - b.sets)[0].sets += 1;
+    if (open.length) { open.sort((a, b) => a.sets - b.sets)[0].sets += 1; continue; }
+    if (part !== 'main' || minutes < 45 || added >= 3) break;
+    const before = steps.length;
+    for (const slot of [...shape, ...shape]) { if (steps.length > before) break; add(pick(slot), part); if (steps.length === before) add(pick(slot.split(':')[0] as Pattern), part); }
+    if (steps.length === before) break;
+    added += 1;
   }
+  if (focus !== 'Stretch it out') add(pick('stretch'), 'cooldown');
   /* A short full body day has more moves than usual: trim to fit, keeping
      every move — fewer sets first (never below two), then shorter rests. */
   for (let round = 0; round < 40 && estimateMinutes(workout) > minutes * 1.1; round += 1) {
