@@ -31,9 +31,11 @@ export function splitBodyweight<T extends { lift: string; muscle: string; weight
 
 /* Two lists of a day's bodyweight sets: one move keeps its best reps. */
 export function mergeBodyweight(a: BodyweightSet[] | undefined, b: BodyweightSet[] | undefined): BodyweightSet[] | undefined {
-  const map = new Map<string, BodyweightSet>();
-  for (const set of [...(a || []), ...(b || [])]) { const seen = map.get(set.lift); if (!seen || set.reps >= seen.reps) map.set(set.lift, set); }
-  return map.size ? [...map.values()] : undefined;
+  /* Keyed by move and compared by reps only: not a strength bests map
+     (oneauthority.mjs keeps that one in aiPlanService). */
+  const byMove = new Map<string, BodyweightSet>();
+  for (const set of [...(a || []), ...(b || [])]) { const seen = byMove.get(set.lift); if (!seen || set.reps >= seen.reps) byMove.set(set.lift, set); }
+  return byMove.size ? [...byMove.values()] : undefined;
 }
 
 /* "Bodyweight × 14" for the Logbook and Today; seconds for a timed move.
