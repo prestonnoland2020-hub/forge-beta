@@ -206,7 +206,10 @@ export function HomePage() {
      and a variation in the full workout (lib/plateau). */
   const liftNames = lines.map(line => line.exercise).join('|');
   const stuck = stuckLifts(liftNames, records, library);
-  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
+  /* How long this day's lifting is meant to take, from the split: it decides
+     how many accessories fit (lib/fullWorkout). */
+  const dayMinutes = (() => { try { const plan = JSON.parse(localStorage.getItem('forge-training-plan-v1') || 'null') as { days?: Array<{ name?: string; strengthDuration?: string | number; maxDuration?: string | number }> } | null; const day = plan?.days?.find(item => item.name === recommendation.splitDay.name); return Number(day?.strengthDuration || day?.maxDuration) || undefined; } catch { return undefined; } })();
+  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
   const accessories = full.filter(block => block.kind === 'accessory');
   const extraParam = build === 'full' && recommendedSets.length && accessories.length ? `&extra=${encodeURIComponent(JSON.stringify(accessories.map(block => ({ lift: block.exercise, muscle: block.muscle, weight: block.weight, reps: block.reps }))))}` : '';
   /* TODAY'S GOAL, said once and big: the lift that moves a goal, its load,

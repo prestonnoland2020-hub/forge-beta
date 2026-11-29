@@ -29,7 +29,35 @@ check('each top set gets back-offs at 85%', tops[0].plan === 'Then 2 × 7 @ 190 
 check('every muscle of the day gets an accessory', ['Chest', 'Back', 'Triceps'].every(m => acc.some(b => b.muscle === m)), acc.map(b => b.muscle).join());
 check('the muscle the top sets do not lead comes first', acc[0].muscle === 'Triceps', acc[0].muscle);
 check('no HYROX movement is an accessory', !acc.some(b => b.exercise === 'Wall Balls'));
-check('an accessory with history carries its weight', acc.find(b => b.exercise === 'Lat Pulldown')?.plan === '3 × 10–12 @ 140 lb');
+check('an accessory with history carries its weight, and says what moves it up', acc.find(b => b.exercise === 'Lat Pulldown')?.plan === '3 × 10–12 @ 140 lb · 10 last time, get 12 to move up', acc.find(b => b.exercise === 'Lat Pulldown')?.plan);
+
+console.log('\nAccessories progress');
+const { accessoryTarget, accessoryRoom } = await import('./src/lib/fullWorkout.ts');
+const t = (weight, reps) => accessoryTarget({ weight, reps }, false, 'lb');
+check('hit 12: the weight goes up one step, back to 10 reps', t(45, 12).weight === 50 && t(45, 12).reps === 10 && /up from 45/.test(t(45, 12).plan), JSON.stringify(t(45, 12)));
+check('a heavier lift goes up about 5%', t(200, 13).weight === 210, String(t(200, 13).weight));
+check('inside the range: same weight, one more rep', t(45, 10).weight === 45 && t(45, 10).reps === 11 && t(45, 11).reps === 12);
+check('8 or 9 stays put and aims for the bottom of the range', t(45, 8).weight === 45 && t(45, 8).reps === 10);
+check('well under the range: the weight comes down', t(50, 6).weight === 45 && /down from 50/.test(t(50, 6).plan), JSON.stringify(t(50, 6)));
+check('it never drops to nothing', t(5, 3).weight === 5);
+check('metric moves in 2.5s', accessoryTarget({ weight: 20, reps: 12 }, true, 'kg').weight === 22.5);
+check('nothing logged yet: pick a weight', accessoryTarget(null, false, 'lb').weight === 0 && /pick a weight/.test(accessoryTarget(null, false, 'lb').plan));
+
+console.log('\nTwo movements per muscle, and only what fits');
+const big = [
+  { name: 'Shoulder Press', kind: 'Strength', muscles: ['Shoulders'], detail: 'Barbell · Primary lift', enabled: true },
+  ...['Lateral Raise', 'Rear Delt Fly'].map(name => ({ name, kind: 'Strength', muscles: ['Shoulders'], detail: 'Dumbbell · Accessory', enabled: true })),
+  ...['Barbell Curl', 'Hammer Curl', 'Preacher Curl'].map(name => ({ name, kind: 'Strength', muscles: ['Biceps'], detail: 'Accessory', enabled: true })),
+  ...['Triceps Pushdown', 'Skull Crusher', 'Dips Machine'].map(name => ({ name, kind: 'Strength', muscles: ['Triceps'], detail: 'Accessory', enabled: true })),
+];
+const arms = minutes => buildFullWorkout({ topSets: [{ exercise: 'Shoulder Press', muscle: 'Shoulders', weight: 270, reps: 6 }], dayMuscles: ['Shoulders', 'Biceps', 'Triceps'], library: big, records: [], metric: false, unit: 'lb', minutes }).filter(b => b.kind === 'accessory');
+const count = (list, muscle) => list.filter(b => b.muscle === muscle).length;
+const hour = arms(60);
+check('a 60-minute arm day: two for biceps, two for triceps, one more for shoulders', count(hour, 'Biceps') === 2 && count(hour, 'Triceps') === 2 && count(hour, 'Shoulders') === 1, hour.map(b => `${b.muscle}:${b.exercise}`).join(', '));
+check('every muscle gets its first before any gets its second', hour.slice(0, 3).map(b => b.muscle).join() === 'Biceps,Triceps,Shoulders', hour.map(b => b.muscle).join());
+const short = arms(30);
+check('a 30-minute day keeps one for each muscle and drops the seconds', short.length === 2 && count(short, 'Biceps') === 1 && count(short, 'Triceps') === 1, short.map(b => b.muscle).join());
+check('four top sets in an hour leave room for two', accessoryRoom(4, 60) === 2 && accessoryRoom(1, 60) === 6 && accessoryRoom(1, 45) === 5 && accessoryRoom(2, undefined) === 6);
 check('one without says how to pick', /pick a weight/.test(acc.find(b => b.exercise === 'Dumbbell Fly')?.plan || ''));
 check('no lift appears twice', new Set(full.map(b => b.exercise)).size === full.length);
 check('the warm-up climbs to the top set', warmupRamp(225, false).join() === '115,160,190', warmupRamp(225, false).join());

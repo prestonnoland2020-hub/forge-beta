@@ -23,7 +23,15 @@ export type WorkoutBlock = {
   plan: string;
 };
 
-const MAX_ACCESSORIES = 4;
+/* HOW MANY ACCESSORIES FIT. A top set with its warm-up and back-offs is about
+   13 minutes; an accessory, three sets with rest, about 6. The day's own
+   length decides: a 45-minute day with one top set gets five, a day with four
+   top sets gets the minimum. Never fewer than two, never more than six. */
+const TOP_MINUTES = 13, ACCESSORY_MINUTES = 6;
+export function accessoryRoom(topSets: number, minutes?: number) {
+  if (!minutes || !(minutes > 0)) return 6;
+  return Math.max(2, Math.min(6, Math.floor((minutes - topSets * TOP_MINUTES) / ACCESSORY_MINUTES)));
+}
 const plate = (weight: number, metric: boolean) => { const step = metric ? 2.5 : 5; return Math.round(weight / step) * step; };
 
 /* A back-off set: 85% of the top set for two more reps, twice. The volume
@@ -32,19 +40,45 @@ export function backOff(weight: number, reps: number, metric: boolean) {
   return { sets: 2, reps: reps + 2, weight: weight > 0 ? plate(weight * 0.85, metric) : 0 };
 }
 
-const lastWeight = (records: HistoryLike[], name: string) => {
+const lastSet = (records: HistoryLike[], name: string) => {
   const key = canonicalLiftKey(name);
-  let best: { date: string; weight: number } | null = null;
+  let best: { date: string; weight: number; reps: number } | null = null;
   for (const record of records) for (const set of record.topSets || []) {
     if (set.completed === false || canonicalLiftKey(set.lift) !== key || !(Number(set.weight) > 0)) continue;
-    if (!best || record.date > best.date) best = { date: record.date, weight: Number(set.weight) };
+    if (!best || record.date > best.date) best = { date: record.date, weight: Number(set.weight), reps: Number(set.reps) || 0 };
   }
-  return best?.weight || 0;
+  return best;
 };
+const lastWeight = (records: HistoryLike[], name: string) => lastSet(records, name)?.weight || 0;
+
+/* AN ACCESSORY MOVES TOO. It used to repeat the last weight logged, forever.
+   Now it is the oldest rule in the gym: stay at a weight until you get the
+   top of the range, then add the smallest plate and start again at the
+   bottom. Miss the range by a lot and it comes down a step.
+     12 or more last time  → weight up (about 5%, at least one plate step), aim for 10
+     8 to 11               → same weight, one more rep than last time
+     under 8               → weight down 10% */
+const RANGE_LOW = 10, RANGE_HIGH = 12;
+export function accessoryTarget(last: { weight: number; reps: number } | null, metric: boolean, unit: string): { weight: number; reps: number; plan: string } {
+  if (!last || !(last.weight > 0)) return { weight: 0, reps: RANGE_LOW, plan: `3 × ${RANGE_LOW}–${RANGE_HIGH} · pick a weight you could do 14 times` };
+  const step = metric ? 2.5 : 5;
+  const range = `3 × ${RANGE_LOW}–${RANGE_HIGH}`;
+  if (last.reps >= RANGE_HIGH) {
+    const weight = Math.max(last.weight + step, plate(last.weight * 1.05, metric));
+    return { weight, reps: RANGE_LOW, plan: `${range} @ ${weight} ${unit} · up from ${last.weight}, you got ${last.reps}` };
+  }
+  if (last.reps > 0 && last.reps < 8) {
+    const weight = Math.max(step, Math.min(last.weight - step, plate(last.weight * 0.9, metric)));
+    return { weight, reps: RANGE_LOW, plan: `${range} @ ${weight} ${unit} · down from ${last.weight}, to get back in range` };
+  }
+  const reps = Math.min(RANGE_HIGH, Math.max(RANGE_LOW, last.reps + 1));
+  return { weight: last.weight, reps, plan: `${range} @ ${last.weight} ${unit}${last.reps > 0 ? ` · ${last.reps} last time, get ${RANGE_HIGH} to move up` : ''}` };
+}
 
 /* `plateaus`: lifts the plan has found stuck (lib/plateau), each with the
    variation chosen to break it, if the library has one. */
-export function buildFullWorkout(input: { topSets: TopLine[]; dayMuscles: string[]; library: LibraryLike[]; records: HistoryLike[]; metric: boolean; unit: string; plateaus?: Map<string, string | null> }): WorkoutBlock[] {
+export function buildFullWorkout(input: { topSets: TopLine[]; dayMuscles: string[]; library: LibraryLike[]; records: HistoryLike[]; metric: boolean; unit: string; plateaus?: Map<string, string | null>; /* how long the day's lifting is meant to take */ minutes?: number }): WorkoutBlock[] {
+  const MAX_ACCESSORIES = accessoryRoom(input.topSets.length, input.minutes);
   const { topSets, library, records, metric, unit } = input;
   const plateaus = input.plateaus || new Map<string, string | null>();
   const used = new Set(topSets.map(set => canonicalLiftKey(set.exercise)));
@@ -70,11 +104,16 @@ export function buildFullWorkout(input: { topSets: TopLine[]; dayMuscles: string
     blocks.push({ exercise: variation, muscle: set.muscle, kind: 'accessory', weight, reps: 8,
       plan: `Plateau breaker for ${set.exercise} · 3 × 6–8${weight ? ` @ ${weight} ${unit}` : ' · a weight you could do 10 times'}` });
   }
-  /* Every muscle the day names, plus the top sets' own, each gets one
-     accessory — the ones the top sets do not lead come first. */
+  /* TWO MOVEMENTS FOR EVERY MUSCLE THE DAY TRAINS. A muscle a top set leads
+     already has its first (the top set and its back-offs), so it gets one
+     accessory; a muscle no top set leads gets two. One pass gives every
+     muscle its first accessory — the ones the top sets do not lead come
+     first — and a second pass gives the unled ones their second, so when the
+     day runs out of room it is the second helpings that go, not a muscle. */
   const muscles = [...new Set([...input.dayMuscles, ...topSets.map(set => set.muscle)])].filter(muscle => muscle && muscle !== 'Cardio' && muscle !== 'Primary');
   const ledByTop = new Set(topSets.map(set => set.muscle));
-  const order = [...muscles.filter(muscle => !ledByTop.has(muscle)), ...muscles.filter(muscle => ledByTop.has(muscle))];
+  const unled = muscles.filter(muscle => !ledByTop.has(muscle));
+  const order = [...unled, ...muscles.filter(muscle => ledByTop.has(muscle)), ...unled];
   const strength = library.filter(item => item.enabled && item.kind === 'Strength' && !/hyrox|crossfit/i.test(item.detail));
   for (const muscle of order) {
     if (blocks.filter(block => block.kind === 'accessory').length >= MAX_ACCESSORIES) break;
@@ -84,10 +123,9 @@ export function buildFullWorkout(input: { topSets: TopLine[]; dayMuscles: string
     const pick = [...leads].sort((a, b) => Number(/accessory/i.test(b.detail)) - Number(/accessory/i.test(a.detail)) || Number(lastWeight(records, b.name) > 0) - Number(lastWeight(records, a.name) > 0))[0];
     if (!pick) continue;
     used.add(canonicalLiftKey(pick.name));
-    const weight = lastWeight(records, pick.name);
-    const bodyweight = /bodyweight/i.test(pick.detail);
-    blocks.push({ exercise: pick.name, muscle, kind: 'accessory', weight: bodyweight ? 0 : weight, reps: 10,
-      plan: bodyweight ? '3 × 10–15' : weight ? `3 × 10–12 @ ${weight} ${unit}` : '3 × 10–12 · pick a weight you could do 14 times' });
+    if (/bodyweight/i.test(pick.detail)) { blocks.push({ exercise: pick.name, muscle, kind: 'accessory', weight: 0, reps: 10, plan: '3 × 10–15' }); continue; }
+    const target = accessoryTarget(lastSet(records, pick.name), metric, unit);
+    blocks.push({ exercise: pick.name, muscle, kind: 'accessory', weight: target.weight, reps: target.reps, plan: target.plan });
   }
   return blocks;
 }
