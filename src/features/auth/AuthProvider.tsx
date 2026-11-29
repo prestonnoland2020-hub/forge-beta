@@ -1,8 +1,9 @@
 import type { Session, User } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '../../lib/supabase';
 import { isDemoMode } from '../../lib/env';
 import { signOut as signOutOfSupabase } from './authService';
+import { backupDeviceState, flushDeviceState, restoreDeviceState, restoredFor } from '../profile/deviceState';
 
 type AuthState = {
   session: Session | null;
@@ -60,22 +61,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
        the JWT refreshed, the profile reloaded, the gate showed "Loading your
        training profile…", and the log with its unsaved sets unmounted. The
        session only changes here when the account does. */
-    const adopt = (next: Session | null) => {
-      setSession(current => {
-        if (!next) return null;
-        if (current?.user?.id === next.user?.id) return current;
-        if (next.user?.id && claimDevice(next.user.id)) { window.location.reload(); return current; }
-        return next;
-      });
+    const commit = (next: Session | null) => {
+      setSession(current => !next ? null : current?.user?.id === next.user?.id ? current : next);
       setLoading(false);
+    };
+    /* WHAT THE PHONE KEPT IS PUT BACK BEFORE THE APP READS IT. A device that
+       has just signed in holds none of the things that only ever lived in its
+       storage (the guided coach's setup, learned weights, voice and
+       notification choices); the account's copy goes back first, so every
+       screen opens on it instead of on empty. Once per sign-in, a few seconds
+       at most; if the account cannot be reached the app opens anyway and the
+       copy goes back when it can. */
+    const restoring = new Set<string>();
+    const adopt = (next: Session | null) => {
+      const id = next?.user?.id;
+      if (id && claimDevice(id)) { window.location.reload(); return; }
+      if (id && !restoredFor(id)) {
+        if (restoring.has(id)) return;
+        restoring.add(id);
+        void restoreDeviceState(id).then(done => {
+          restoring.delete(id);
+          if (!done) window.addEventListener('online', () => { void restoreDeviceState(id); }, { once: true });
+          if (active) commit(next);
+        });
+        return;
+      }
+      commit(next);
     };
 
     void supabase.auth.getSession().then(({ data }) => { if (active) adopt(data.session); });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => adopt(nextSession));
 
+    /* And kept up to date: when the app is put away, and every minute it is
+       open. Only what changed is sent. */
+    const backup = () => { void backupDeviceState(); };
+    const onHide = () => { if (document.visibilityState === 'hidden') backup(); };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', backup);
+    const timer = window.setInterval(backup, 60_000);
+
     return () => {
       active = false;
       listener.subscription.unsubscribe();
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', backup);
+      window.clearInterval(timer);
     };
   }, []);
 
@@ -92,11 +122,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
      So: refuse while work is pending, sign out first, clear only once it has
      succeeded. */
+  const lastSettingsWarning = useRef(0);
   const signOut = useCallback(async () => {
     let pending = 0;
     try { pending = (JSON.parse(localStorage.getItem('forge-workout-pending-v1') || '[]') as unknown[]).length; } catch { pending = 0; }
     if (pending) {
       throw new Error(`${pending === 1 ? 'One training day has' : `${pending} training days have`} not reached your account yet. Stay signed in until the sync finishes, or they will be lost.`);
+    }
+    /* The last copy of what only this phone holds goes to the account before
+       the phone is cleared. If it cannot be sent, signing out now would lose
+       it — so say so, the same as an unsynced workout. */
+    if (!(await flushDeviceState())) {
+      /* Said once, never a locked door: asking again within a minute signs
+         out anyway. Workouts are refused outright above; these are settings. */
+      const now = Date.now();
+      if (now - lastSettingsWarning.current > 60_000) {
+        lastSettingsWarning.current = now;
+        throw new Error('Your coach setup and settings on this phone have not reached your account yet. Check your connection and try again. To sign out anyway and lose them, tap Sign out again.');
+      }
     }
     await signOutOfSupabase();
     clearAccountCache();
