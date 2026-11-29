@@ -22,6 +22,7 @@ import { planNextTimes } from '../lib/guided/planNext';
 import { setEffort } from '../lib/setEffort';
 import { FROM_PLAN_KEY, planWorkout, type PlanLift } from '../lib/guided/fromPlan';
 import { moveNote } from '../lib/guided/notes';
+import { bestBodyweightSets } from '../lib/guided/bodyweightSets';
 import { supabase } from '../lib/supabase';
 import { useGoals } from '../features/goals/GoalsProvider';
 import { isDemoMode } from '../lib/env';
@@ -560,6 +561,7 @@ export function GuidedPage() {
     const minutesTaken = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
     const main = logged.filter(item => item.feel !== null && !item.moveId.endsWith(':warmup'));
     const best = topSetPerMove(main);
+    const bodyweightSets = bestBodyweightSets(main);
     const muscles = [...new Set(logged.flatMap(item => item.muscles))];
     const notes = `${fromPlan ? 'Coached' : 'Forge Guided'} · ${fromPlan ? workout.title : workout.focus}. ` + [...new Set(main.map(item => item.name))].map(name => moveNote(name, main.filter(item => item.name === name), unit)).join(' · ');
     if (logged.length) {
@@ -568,7 +570,7 @@ export function GuidedPage() {
          planned one — so the split advances and progression reads it. */
       const link = fromPlan?.link || {};
       const planSetIds = (link.topSetIds || {}) as Record<string, string>;
-      const result = addRecord({ date: todayIso(), title: fromPlan ? workout.title : custom ? 'Guided · My workout' : `Guided · ${workout.focus}`, muscles, hasCardio: false, notes, durationMinutes: minutesTaken,
+      const result = addRecord({ date: todayIso(), title: fromPlan ? workout.title : custom ? 'Guided · My workout' : `Guided · ${workout.focus}`, muscles, hasCardio: false, notes, durationMinutes: minutesTaken, ...(bodyweightSets.length ? { bodyweightSets } : {}),
         ...(fromPlan ? { recommendationId: link.recommendationId as string | undefined, splitId: link.splitId as string | undefined, splitDayId: link.splitDayId as string | undefined, splitPosition: link.splitPosition as number | undefined, selectedRecommendationTopSetIds: Object.values(planSetIds) } : {}),
         topSets: [...best.values()].map(item => ({ muscle: item.muscles[0] || 'Full body', lift: item.name, weight: item.weight as number, reps: item.reps, completed: true, ...(planSetIds[item.name] ? { recommendationTopSetId: planSetIds[item.name] } : {}) })) });
       /* HOW EACH TOP SET FELT, carried over: the coach's easy and right are

@@ -30,7 +30,7 @@ import { plateauLine, plateausFor } from '../lib/plateau';
 import { bodyLogState } from '../lib/bodyLog';
 import { primaryMusclesFor } from '../lib/liftAliases';
 import { canonicalLiftKey } from '../lib/liftAliases';
-import { bodyweightLines } from '../lib/guided/notes';
+import { bodyweightRows } from '../lib/guided/bodyweightSets';
 import '../today-picks.css';
 
 const todayIso = () => {
@@ -90,7 +90,7 @@ export function HomePage() {
   const completedToday = records.find(record => record.date === currentDate);
   const completedSets = (completedToday?.topSets || []).filter(set => set.completed !== false);
   /* A guided bodyweight move has no top set; the notes still say what was done. */
-  const completedBodyweight = bodyweightLines(completedToday?.notes);
+  const completedBodyweight = bodyweightRows(completedToday);
   const resumeUrl = completedToday ? openWorkout(currentDate) : null;
   /* MY PLAN | COACH ME. Which Today she sees; remembered on the device. Someone
      who chose "Coach me" in setup starts on the coach side. */
