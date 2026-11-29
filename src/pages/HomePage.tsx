@@ -56,6 +56,7 @@ function stuckLifts(names: string, records: Parameters<typeof plateausFor>[1], l
   return value;
 }
 
+const DAY_ACCESSORIES_KEY = 'forge-day-accessories-v1';
 export function HomePage() {
   const { recommendation: suggested, loading, syncError, toggleTopSet, setCardioSelected, recommendationFor, splitDays } = useDailyRecommendation();
   const { goals } = useGoals();
@@ -209,8 +210,25 @@ export function HomePage() {
   /* How long this day's lifting is meant to take, from the split: it decides
      how many accessories fit (lib/fullWorkout). */
   const dayMinutes = (() => { try { const plan = JSON.parse(localStorage.getItem('forge-training-plan-v1') || 'null') as { days?: Array<{ name?: string; strengthDuration?: string | number; maxDuration?: string | number }> } | null; const day = plan?.days?.find(item => item.name === recommendation.splitDay.name); return Number(day?.strengthDuration || day?.maxDuration) || undefined; } catch { return undefined; } })();
-  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
+  /* THE SAME ACCESSORIES EVERY TIME THIS DAY COMES ROUND, and only what they
+     have to train with. The day's picks are kept (and travel with the
+     account); where they train and what they own is the coach setup. */
+  const dayKey = recommendation.splitDay.name;
+  const savedAccessories = (() => { try { return ((JSON.parse(localStorage.getItem(DAY_ACCESSORIES_KEY) || '{}') as Record<string, string[]>)[dayKey]) || []; } catch { return []; } })();
+  const trainsWith = (() => { try { return JSON.parse(localStorage.getItem('forge-guided-prefs-v1') || 'null') as { place?: string; gear?: string[] } | null; } catch { return null; } })();
+  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, saved: savedAccessories, place: trainsWith?.place, gear: trainsWith?.gear || [], plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
   const accessories = full.filter(block => block.kind === 'accessory');
+  const accessoryNames = accessories.map(block => block.exercise).join('|');
+  useEffect(() => {
+    if (!accessoryNames || !dayKey) return;
+    try {
+      const all = JSON.parse(localStorage.getItem(DAY_ACCESSORIES_KEY) || '{}') as Record<string, string[]>;
+      /* Today's picks first, then any this day had that did not fit today, so
+         they come back when there is room. */
+      const next = [...new Set([...accessoryNames.split('|'), ...(all[dayKey] || [])])].slice(0, 12);
+      if (next.join('|') !== (all[dayKey] || []).join('|')) localStorage.setItem(DAY_ACCESSORIES_KEY, JSON.stringify({ ...all, [dayKey]: next }));
+    } catch { /* storage unavailable: the picks are still stable from history */ }
+  }, [accessoryNames, dayKey]);
   const extraParam = build === 'full' && recommendedSets.length && accessories.length ? `&extra=${encodeURIComponent(JSON.stringify(accessories.map(block => ({ lift: block.exercise, muscle: block.muscle, weight: block.weight, reps: block.reps }))))}` : '';
   /* TODAY'S GOAL, said once and big: the lift that moves a goal, its load,
      and how to get there. */
@@ -261,7 +279,7 @@ export function HomePage() {
     count: full.length,
     start: () => {
       try { sessionStorage.setItem(FROM_PLAN_KEY, JSON.stringify({ title: recommendation.splitDay.name,
-        lifts: full.map(block => ({ exercise: block.exercise, muscle: block.muscle, weight: block.weight, reps: block.reps, ...(block.kind === 'accessory' ? { sets: 3, accessory: true } : {}) })),
+        lifts: full.map(block => ({ exercise: block.exercise, muscle: block.muscle, weight: block.weight, reps: block.reps, ...(block.kind === 'accessory' ? { sets: block.sets || 3, accessory: true } : {}) })),
         link: { recommendationId: recommendation.id, splitId: recommendation.splitDay.splitId, splitDayId: recommendation.splitDay.id, splitPosition: recommendation.splitDay.position, topSetIds: Object.fromEntries(selectedSets.map(set => [set.exercise, set.id])) } })); } catch { /* fine */ }
       navigate('/guided?plan=1');
     },

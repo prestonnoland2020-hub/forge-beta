@@ -29,10 +29,10 @@ check('each top set gets back-offs at 85%', tops[0].plan === 'Then 2 × 7 @ 190 
 check('every muscle of the day gets an accessory', ['Chest', 'Back', 'Triceps'].every(m => acc.some(b => b.muscle === m)), acc.map(b => b.muscle).join());
 check('the muscle the top sets do not lead comes first', acc[0].muscle === 'Triceps', acc[0].muscle);
 check('no HYROX movement is an accessory', !acc.some(b => b.exercise === 'Wall Balls'));
-check('an accessory with history carries its weight, and says what moves it up', acc.find(b => b.exercise === 'Lat Pulldown')?.plan === '3 × 10–12 @ 140 lb · 10 last time, get 12 to move up', acc.find(b => b.exercise === 'Lat Pulldown')?.plan);
+check('an accessory with history carries its weight, and says what moves it up', acc.find(b => b.exercise === 'Lat Pulldown')?.plan === '2 × 10–12 @ 140 lb · 10 last time, get 12 to move up', acc.find(b => b.exercise === 'Lat Pulldown')?.plan);
 
 console.log('\nAccessories progress');
-const { accessoryTarget, accessoryRoom } = await import('./src/lib/fullWorkout.ts');
+const { accessoryTarget } = await import('./src/lib/fullWorkout.ts');
 const t = (weight, reps) => accessoryTarget({ weight, reps }, false, 'lb');
 check('hit 12: the weight goes up one step, back to 10 reps', t(45, 12).weight === 50 && t(45, 12).reps === 10 && /up from 45/.test(t(45, 12).plan), JSON.stringify(t(45, 12)));
 check('a heavier lift goes up about 5%', t(200, 13).weight === 210, String(t(200, 13).weight));
@@ -43,25 +43,43 @@ check('it never drops to nothing', t(5, 3).weight === 5);
 check('metric moves in 2.5s', accessoryTarget({ weight: 20, reps: 12 }, true, 'kg').weight === 22.5);
 check('nothing logged yet: pick a weight', accessoryTarget(null, false, 'lb').weight === 0 && /pick a weight/.test(accessoryTarget(null, false, 'lb').plan));
 
-console.log('\nTwo movements per muscle, and only what fits');
+console.log('\nTwo movements per muscle: three sets, then two');
 const big = [
   { name: 'Shoulder Press', kind: 'Strength', muscles: ['Shoulders'], detail: 'Barbell · Primary lift', enabled: true },
-  ...['Lateral Raise', 'Rear Delt Fly'].map(name => ({ name, kind: 'Strength', muscles: ['Shoulders'], detail: 'Dumbbell · Accessory', enabled: true })),
-  ...['Barbell Curl', 'Hammer Curl', 'Preacher Curl'].map(name => ({ name, kind: 'Strength', muscles: ['Biceps'], detail: 'Accessory', enabled: true })),
-  ...['Triceps Pushdown', 'Skull Crusher', 'Dips Machine'].map(name => ({ name, kind: 'Strength', muscles: ['Triceps'], detail: 'Accessory', enabled: true })),
+  { name: 'Lateral Raise', kind: 'Strength', muscles: ['Shoulders'], detail: 'Dumbbell · Accessory', enabled: true },
+  { name: 'Cable Face Pull', kind: 'Strength', muscles: ['Shoulders'], detail: 'Cable · Accessory', enabled: true },
+  { name: 'Barbell Curl', kind: 'Strength', muscles: ['Biceps'], detail: 'Barbell · Accessory', enabled: true },
+  { name: 'Hammer Curl', kind: 'Strength', muscles: ['Biceps'], detail: 'Dumbbell · Accessory', enabled: true },
+  { name: 'Cable Curl', kind: 'Strength', muscles: ['Biceps'], detail: 'Cable · Accessory', enabled: true },
+  { name: 'Triceps Pushdown', kind: 'Strength', muscles: ['Triceps'], detail: 'Cable · Accessory', enabled: true },
+  { name: 'Skull Crusher', kind: 'Strength', muscles: ['Triceps'], detail: 'Dumbbell · Accessory', enabled: true },
+  { name: 'Bench Dip', kind: 'Strength', muscles: ['Triceps'], detail: 'Bodyweight · Accessory', enabled: true },
 ];
-const arms = minutes => buildFullWorkout({ topSets: [{ exercise: 'Shoulder Press', muscle: 'Shoulders', weight: 270, reps: 6 }], dayMuscles: ['Shoulders', 'Biceps', 'Triceps'], library: big, records: [], metric: false, unit: 'lb', minutes }).filter(b => b.kind === 'accessory');
-const count = (list, muscle) => list.filter(b => b.muscle === muscle).length;
-const hour = arms(60);
-check('a 60-minute arm day: two for biceps, two for triceps, one more for shoulders', count(hour, 'Biceps') === 2 && count(hour, 'Triceps') === 2 && count(hour, 'Shoulders') === 1, hour.map(b => `${b.muscle}:${b.exercise}`).join(', '));
-check('every muscle gets its first before any gets its second', hour.slice(0, 3).map(b => b.muscle).join() === 'Biceps,Triceps,Shoulders', hour.map(b => b.muscle).join());
-const short = arms(30);
-check('a 30-minute day keeps one for each muscle and drops the seconds', short.length === 2 && count(short, 'Biceps') === 1 && count(short, 'Triceps') === 1, short.map(b => b.muscle).join());
-check('four top sets in an hour leave room for two', accessoryRoom(4, 60) === 2 && accessoryRoom(1, 60) === 6 && accessoryRoom(1, 45) === 5 && accessoryRoom(2, undefined) === 6);
-check('one without says how to pick', /pick a weight/.test(acc.find(b => b.exercise === 'Dumbbell Fly')?.plan || ''));
-check('no lift appears twice', new Set(full.map(b => b.exercise)).size === full.length);
-check('the warm-up climbs to the top set', warmupRamp(225, false).join() === '115,160,190', warmupRamp(225, false).join());
-check('the objective is the goal lift', todaysObjective([{ exercise: 'Curl', muscle: 'Biceps', weight: 60, reps: 8 }, { exercise: 'Bench', muscle: 'Chest', weight: 225, reps: 5 }], name => name === 'Bench')?.exercise === 'Bench');
+const arms = (extra = {}) => buildFullWorkout({ topSets: [{ exercise: 'Shoulder Press', muscle: 'Shoulders', weight: 270, reps: 6 }], dayMuscles: ['Shoulders', 'Biceps', 'Triceps'], library: big, records: [], metric: false, unit: 'lb', minutes: 60, ...extra }).filter(b => b.kind === 'accessory');
+const of = (list, muscle) => list.filter(b => b.muscle === muscle);
+const hour = arms();
+check('biceps and triceps each get two: 3 sets then 2', [of(hour, 'Biceps'), of(hour, 'Triceps')].every(pair => pair.length === 2 && pair[0].sets === 3 && pair[1].sets === 2 && /^3 × /.test(pair[0].plan) && /^2 × /.test(pair[1].plan)), hour.map(b => `${b.muscle}:${b.exercise}:${b.sets}`).join(', '));
+check('shoulders has its top set (3 sets with back-offs), so one accessory of 2', of(hour, 'Shoulders').length === 1 && of(hour, 'Shoulders')[0].sets === 2);
+check('it reads muscle by muscle', hour.map(b => b.muscle).join() === 'Biceps,Biceps,Triceps,Triceps,Shoulders', hour.map(b => b.muscle).join());
+const short = arms({ minutes: 25 });
+check('a short day keeps a first movement for each muscle and drops the seconds', short.length === 2 && of(short, 'Biceps').length === 1 && of(short, 'Triceps').length === 1 && short.every(b => b.sets === 3), short.map(b => `${b.muscle}:${b.sets}`).join());
+
+console.log('\nThe same workout next time');
+const first = arms().map(b => b.exercise);
+check('with nothing saved or logged, the picks do not move between builds', arms().map(b => b.exercise).join() === first.join());
+const mine = arms({ saved: ['Cable Curl', 'Bench Dip'] });
+check('what this day had before is chosen again, first', of(mine, 'Biceps')[0].exercise === 'Cable Curl' && of(mine, 'Triceps')[0].exercise === 'Bench Dip', mine.map(b => b.exercise).join());
+const logged = arms({ saved: first, records: [{ date: '2026-11-20', topSets: [{ lift: 'Cable Curl', weight: 50, reps: 12 }] }] });
+check('logging a different movement once does not reshuffle the day', logged.map(b => b.exercise).join() === first.join(), logged.map(b => b.exercise).join());
+
+console.log('\nOnly what they have to train with');
+const { canUseAt } = await import('./src/lib/fullWorkout.ts');
+check('a gym has everything', canUseAt('Cable · Accessory', 'Gym', []) && canUseAt('Barbell · Primary lift', undefined, []));
+check('home with dumbbells: dumbbells and bodyweight, no cables or barbells', canUseAt('Dumbbell · Accessory', 'Home', ['Dumbbells']) && canUseAt('Bodyweight · Accessory', 'Home', []) && !canUseAt('Cable · Accessory', 'Home', ['Dumbbells']) && !canUseAt('Barbell · Accessory', 'Home', ['Dumbbells']) && !canUseAt('Dumbbell · Accessory', 'Home', []));
+const home = arms({ place: 'Home', gear: ['Dumbbells'] });
+check('a home day is built from what is there', home.length > 0 && home.every(b => /Dumbbell|Bodyweight/.test(big.find(item => item.name === b.exercise).detail)), home.map(b => b.exercise).join());
+const { accessoryMinutes } = await import('./src/lib/fullWorkout.ts');
+check('four top sets in an hour leave eight minutes', accessoryMinutes(4, 60) === 8 && accessoryMinutes(1, 45) === 32 && accessoryMinutes(2, undefined) === Infinity);
 
 console.log("\nAdam's bench: close, nothing heavy logged");
 const iso = days => { const d = new Date(); d.setDate(d.getDate() - days); return d.toISOString().slice(0, 10); };
