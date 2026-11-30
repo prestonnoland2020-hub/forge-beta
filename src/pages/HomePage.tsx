@@ -92,6 +92,12 @@ export function HomePage() {
   /* A guided bodyweight move has no top set; the notes still say what was done. */
   const completedBodyweight = bodyweightRows(completedToday);
   const resumeUrl = completedToday ? openWorkout(currentDate) : null;
+  /* A RUN IS NOT THE WHOLE DAY. A morning run used to close Today: the card
+     said Complete and the day's lifting could not be started. Only lifting
+     (or a workout still open) finishes Today; a day with just cardio shows
+     it as done and still offers the lift day underneath. */
+  const liftedToday = Boolean(completedToday && (completedSets.length > 0 || completedBodyweight.length > 0 || resumeUrl));
+  const cardioOnlyToday = completedToday && !liftedToday ? completedToday : null;
   /* MY PLAN | COACH ME. Which Today she sees; remembered on the device. Someone
      who chose "Coach me" in setup starts on the coach side. */
   const navigate = useNavigate();
@@ -310,13 +316,18 @@ export function HomePage() {
     {/* TODAY IS TODAY'S WORKOUT AND NOTHING ELSE. Partners have their own tab;
         the nudges and the first-week checklist made this a feed to scroll
         past before the one thing it is for. */}
-    {!completedToday && <TodayModeSwitch mode={mode} onChange={chooseMode} coachFirst={coached} />}
-    {!completedToday && mode === 'coach' && <CoachToday plan={coachPlanWithRun} run={coachRun} context={coachContext} coached={coached} />}
+    {cardioOnlyToday && <section className="td-card done td-earlier">
+      <div className="td-card-top"><span className="td-chip done"><Icon name="check" size={12} stroke={3} />Done today</span><Link to={`/workout?edit=${cardioOnlyToday.id}`}>Edit</Link></div>
+      <ul className="td-lines">{(cardioOnlyToday.cardioSessions || []).map(session => <li key={session.id}><span>{session.activity}</span><b>{formatCardioSummary(session)}</b></li>)}</ul>
+      {!(cardioOnlyToday.cardioSessions || []).length && <p className="td-session-length">{cardioOnlyToday.title}</p>}
+    </section>}
+    {!liftedToday && <TodayModeSwitch mode={mode} onChange={chooseMode} coachFirst={coached} />}
+    {!liftedToday && mode === 'coach' && <CoachToday plan={coachPlanWithRun} run={coachRun} context={coachContext} coached={coached} />}
 
     {/* IN PROGRESS UNTIL FINISHED. Sets save as they are logged, so a saved
         day is not a finished one: until Finish, the card says so and offers
         the way back in. */}
-    {completedToday ? <section className={`td-card ${resumeUrl ? 'in-progress' : 'done'}`}>
+    {completedToday && liftedToday ? <section className={`td-card ${resumeUrl ? 'in-progress' : 'done'}`}>
       <div className="td-card-top">{resumeUrl
         ? <span className="td-chip live"><i className="td-live-dot" aria-hidden="true" />In progress</span>
         : <span className="td-chip done"><Icon name="check" size={12} stroke={3} />Complete</span>}

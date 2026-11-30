@@ -449,3 +449,4 @@ h3 { font-family: var(--display); font-size: var(--fs-title); font-weight: 600; 
 .simple-settings-list > .settings-row.coach-memory-row > .coach-memory-actions { display: flex; flex-direction: row; gap: var(--s1, 4px); flex-shrink: 0; }
 .coach-memory-row .coach-memory-actions button { min-height: 44px; padding: 0 var(--s3); background: none; border: 0; color: var(--accent, inherit); font: inherit; font-weight: 600; }
 .coach-memory > section + section, .coach-memory > p + section { margin-top: var(--s2); }
+.td-earlier{padding-block:14px}.td-earlier .td-lines{margin:8px 0 0}
