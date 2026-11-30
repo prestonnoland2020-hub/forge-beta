@@ -34,7 +34,7 @@ console.log('\nDeleting the last set takes only the sets\' muscles with it');
 check('the ticked muscles stay on the day', /const chips=chipMuscles\(\);/.test(page) && /new Set\(\[\.\.\.chips,\.\.\.remaining\.map/.test(page));
 
 console.log('\nAn old custom day can be given its muscles back');
-check('editing a day not on the split shows the chips', /\{editingCustom&&<section[^>]*edit-muscles/.test(page));
+check('editing a day not on the split shows the chips, until a split day is picked', /\{editingCustom&&!dayOverride&&<section[^>]*edit-muscles/.test(page));
 check('opened on what the day holds', /setFreeMuscles\(\(editingRecord\.muscles\|\|\[\]\)\.filter\(muscle=>muscle!=='Cardio'\)\)/.test(page));
 check('and saving takes the chips as they stand', /editingCustom\?Array\.from\(new Set\(\[\.\.\.blankMuscles,\.\.\.exerciseDriven\]\)\)/.test(page));
 check('anything else empties, unless assigned to a split day', /muscles:muscles\.length\?muscles:savedDay\.splitPosition\?savedDay\.muscles:\[\]/.test(page));
