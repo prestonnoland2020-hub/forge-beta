@@ -1,0 +1,33 @@
+/* A MORNING RUN DOES NOT CLOSE TODAY. Nov 30: a Garmin run synced, Today said
+   Complete, and Preston could not start his Chest & Back day. */
+import { chromium } from 'playwright';
+import { onboard } from './onboardflow.mjs';
+const BASE = 'http://localhost:4191';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'en-US' });
+const p = await c.newPage();
+const errors = []; p.on('pageerror', e => errors.push(String(e)));
+let fails = 0; const check = (l, ok, d = '') => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${l}${ok ? '' : ` — ${d}`}`); if (!ok) fails++; };
+const text = () => p.evaluate(() => document.body.innerText.replace(/\n+/g, ' | '));
+const click = async label => { const hit = await p.evaluate(l => { const el = [...document.querySelectorAll('button,a')].filter(x => x.offsetParent && x.innerText.trim() === l).pop(); el?.click(); return Boolean(el); }, label); await p.waitForTimeout(1000); return hit; };
+await onboard(p, { base: BASE, name: 'Dana', focus: 'Both', days: '4', lift: 'Bench', target: '275', current: '225', numbers: { Bench: 205 } });
+const today = await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
+await p.evaluate(t => { const k = 'forge-workout-history-v1'; const cur = JSON.parse(localStorage.getItem(k) || '[]'); cur.unshift({ id: 'run-1', date: t, title: 'Houston Running', muscles: ['Cardio'], topSets: [], hasCardio: true, cardioSessions: [{ id: 'garmin-1', activity: 'Run', structure: 'steady', summary: 'Run · 3.5 mi · 28:00 · 8:00 /mi', recorded: { source: 'Garmin', miles: 3.5, minutes: 28 }, prescription: { legacyIntervals: [{ distance: 3.5, unit: 'miles', time: 28, cardioType: 'Run' }] } }] }); localStorage.setItem(k, JSON.stringify(cur)); }, today);
+await p.reload(); await p.waitForTimeout(2800);
+let t = await text();
+check('the run shows as done today', t.includes('Done today') && t.includes('28:00'), t.slice(0, 300));
+check('and the lift day is still offered', t.includes('What are you training today') && t.includes('Chest & Back'), t.slice(0, 500));
+check('the old Complete card is not shown', !t.includes('Edit workout'));
+await p.evaluate(() => [...document.querySelectorAll('button')].find(x => /^Day 1\s*Chest & Back/.test(x.innerText.trim()))?.click()); await p.waitForTimeout(900);
+t = await text(); check('Chest & Back can be picked', t.includes('Bench') && t.includes('Start session'), t.slice(0, 600));
+await p.evaluate(() => [...document.querySelectorAll('a,button')].filter(x => /Start session/.test(x.innerText)).pop()?.click()); await p.waitForTimeout(2800);
+t = await text(); check('the log keeps the morning run', t.includes('28:00'), t.slice(0, 600));
+await p.locator('button.top-set-row').first().click(); await p.waitForTimeout(1200);
+await p.locator('.top-set-entry button', { hasText: 'Add' }).first().click(); await p.waitForTimeout(1200);
+for (const label of ['Type it instead', 'Done', 'Save set']) await click(label);
+const rec = await p.evaluate(t2 => JSON.parse(localStorage.getItem('forge-workout-history-v1')).filter(r => r.date === t2), today);
+check('one day with the run and the bench, named Chest & Back', rec.length === 1 && rec[0].title === 'Chest & Back' && (rec[0].topSets || []).length >= 1 && (rec[0].cardioSessions || []).length === 1, JSON.stringify(rec.map(r => [r.title, (r.topSets || []).length, (r.cardioSessions || []).length])));
+await p.goto(`${BASE}/#/`); await p.waitForTimeout(2200); t = await text();
+check('Today shows the day in progress with both', /In progress|Complete/.test(t) && t.includes('Bench') && t.includes('28:00'), t.slice(0, 400));
+check('no page errors', !errors.length, errors.join(' | ').slice(0, 300));
+await b.close(); if (fails) process.exit(1);
