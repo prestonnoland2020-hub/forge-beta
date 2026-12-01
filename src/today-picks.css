@@ -190,3 +190,13 @@
 /* YOUR PLAN, ALWAYS: one plain link under whatever card Today shows. */
 .plan-link { display: block; margin: 12px 0 0; padding: 6px 2px; text-align: center; font-size: 14px; font-weight: 650; color: var(--accent-text, var(--accent)); text-decoration: none; }
 .plan-link span { color: var(--ink-2); font-weight: 500; }
+/* Which gym: one quiet line above the accessories. */
+.tp-gym { margin: 2px 0 8px; font-size: 14px; color: var(--muted); }
+.tp-gym label { display: flex; align-items: center; gap: 10px; } .tp-gym label .text-button { white-space: nowrap; font-size: 14px; }
+.tp-gym select { background: var(--surface-sunken, transparent); color: var(--text); border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; padding: 6px 10px; font: inherit; }
+.tp-gym form { display: flex; align-items: center; gap: 8px; }
+.tp-gym input { flex: 1; min-width: 0; background: var(--surface-sunken, transparent); color: var(--text); border: 1px solid var(--line, rgba(255,255,255,.12)); border-radius: 10px; padding: 8px 10px; font: inherit; }
+.tp-gym .text-button { padding: 6px 0; font-size: 14px; }
+/* "Not at this gym": a quiet text link, not another button on every row. */
+.tp-not-here { margin-left: auto; padding: 4px 0; border: 0; background: none; color: var(--muted); font: 600 13px var(--body, inherit); text-decoration: underline; text-underline-offset: 3px; }
+.tp-gym select { flex: 1; background: transparent !important; }

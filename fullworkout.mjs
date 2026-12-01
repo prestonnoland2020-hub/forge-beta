@@ -73,6 +73,17 @@ check('one set comes off everything first: 3 → 2, 2 → 1, back-offs 2 → 1',
 check('and every muscle still has its compound', ['Shoulders', 'Biceps', 'Triceps'].every(m => shortAcc.some(b => b.muscle === m && b.sets === 2)), shortAcc.map(b => `${b.muscle}:${b.sets}`).join(', '));
 check('an hour fits the whole thing', arms({ minutes: 75 }).length === 6 && arms({ minutes: 75 })[0].sets === 3);
 
+console.log('\nNot at this gym');
+const gymsLib = await import('./src/lib/gyms.ts');
+let g = gymsLib.addGym({ gyms: [], current: null, notAt: {} }, "Gold's");
+g = gymsLib.markNotHere(g, 'Barbell Curl');
+const away = arms({ missing: gymsLib.missingHere(g) });
+check('an exercise marked "Not here" is left out at that gym, and another takes its place', !away.some(b => b.exercise === 'Barbell Curl') && of(away, 'Biceps').length === 2, away.map(b => b.exercise).join());
+g = gymsLib.addGym(g, 'Home Depot Gym');
+check('at another gym it is back', gymsLib.missingHere(g).size === 0 && gymsLib.missingHere(gymsLib.atGym(g, "Gold's")).has('barbell curl') === gymsLib.missingHere(gymsLib.atGym(g, "Gold's")).size > 0);
+check('with no gym picked, nothing is left out', gymsLib.missingHere(gymsLib.atGym(g, null)).size === 0);
+check('adding a gym twice picks it, does not duplicate', gymsLib.addGym(g, "gold's").gyms.length === 2 && gymsLib.addGym(g, "gold's").current === "Gold's");
+
 console.log('\nThe same workout next time');
 const first = arms().map(b => b.exercise);
 check('with nothing saved or logged, the picks do not move between builds', arms().map(b => b.exercise).join() === first.join());

@@ -140,7 +140,8 @@ export function buildFullWorkout(input: { topSets: TopLine[]; dayMuscles: string
   /* how long the day's lifting is meant to take */ minutes?: number;
   /* the accessories this day had last time, so it is the same workout again */ saved?: string[];
   /* where they train and what they own (canUseAt) */ place?: string; gear?: string[];
-  /* sets the accessory rep range */ goal?: BuildGoal }): WorkoutBlock[] {
+  /* sets the accessory rep range */ goal?: BuildGoal;
+  /* lift keys not at the gym they are at (lib/gyms) */ missing?: Set<string> }): WorkoutBlock[] {
   const { topSets, library, records, metric, unit } = input;
   const goal = input.goal || 'hybrid';
   const [low, high] = repRange(goal);
@@ -162,7 +163,8 @@ export function buildFullWorkout(input: { topSets: TopLine[]; dayMuscles: string
      isolation for 2. A stuck lift's variation takes its muscle's compound
      place. What this day had before is picked again first. */
   const muscles = [...new Set([...input.dayMuscles, ...topSets.map(set => set.muscle)])].filter(muscle => muscle && muscle !== 'Cardio' && muscle !== 'Primary');
-  const usable = (item: LibraryLike) => item.enabled && item.kind === 'Strength' && !/hyrox|crossfit/i.test(item.detail) && canUseAt(item.detail, input.place, input.gear);
+  const missing = input.missing || new Set<string>();
+  const usable = (item: LibraryLike) => item.enabled && item.kind === 'Strength' && !/hyrox|crossfit/i.test(item.detail) && canUseAt(item.detail, input.place, input.gear) && !missing.has(canonicalLiftKey(item.name));
   const own = library.filter(usable);
   const shelf = SHELF.filter(item => usable(item) && !own.some(mine => canonicalLiftKey(mine.name) === canonicalLiftKey(item.name)));
   const noKit = input.place === 'Home' && !(input.gear || []).some(item => item === 'Dumbbells' || item === 'Kettlebell');
