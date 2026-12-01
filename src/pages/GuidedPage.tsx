@@ -559,7 +559,7 @@ export function GuidedPage() {
     if (phase !== 'done' || saved.current || !workout) return;
     saved.current = true;
     const minutesTaken = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
-    const main = logged.filter(item => item.feel !== null && !item.moveId.endsWith(':warmup'));
+    const main = logged.filter(item => item.feel !== null && !/:(warmup|backoff)$/.test(item.moveId));
     const best = topSetPerMove(main);
     const bodyweightSets = bestBodyweightSets(main);
     const muscles = [...new Set(logged.flatMap(item => item.muscles))];
@@ -993,7 +993,7 @@ export function GuidedPage() {
       <h1>{main.length ? 'You did it.' : 'Workout ended.'}</h1>
       <div className="gd-stats">
         <div><strong>{Math.max(1, Math.round((Date.now() - startedAt) / 60000))}</strong><span>minutes</span></div>
-        <div><strong>{new Set(logged.map(item => item.moveId.replace(/:warmup$/, ''))).size}</strong><span>moves</span></div>
+        <div><strong>{new Set(logged.map(item => item.moveId.replace(/:(warmup|backoff)$/, ''))).size}</strong><span>moves</span></div>
         <div><strong>{main.length}</strong><span>sets</span></div>
       </div>
       {nextTimes.length > 0 && <div className="gd-card"><span className="gd-eyebrow">NEXT TIME</span>{nextTimes.map(item => <p key={item.moveId} className="gd-note"><Svg d={item.weight > item.was ? 'M12 19V5M5 12l7-7 7 7' : 'M12 5v14M5 12l7 7 7-7'} size={16} />{item.name}: {item.weight} {unit} next time</p>)}</div>}
