@@ -222,7 +222,9 @@ export function HomePage() {
   const dayKey = recommendation.splitDay.name;
   const savedAccessories = (() => { try { return ((JSON.parse(localStorage.getItem(DAY_ACCESSORIES_KEY) || '{}') as Record<string, string[]>)[dayKey]) || []; } catch { return []; } })();
   const trainsWith = (() => { try { return JSON.parse(localStorage.getItem('forge-guided-prefs-v1') || 'null') as { place?: string; gear?: string[] } | null; } catch { return null; } })();
-  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, saved: savedAccessories, place: trainsWith?.place, gear: trainsWith?.gear || [], plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
+  /* The accessory rep range follows the goal: strength 6–8, everything else 8–10. */
+  const buildGoal = (() => { const own = (setup as { wants?: string[]; primaryFocus?: string } | null); const wants = own?.wants || []; if (wants.length) return wants.includes('strength') && wants.includes('run') ? 'hybrid' as const : wants.includes('strength') ? 'strength' as const : wants.includes('weight') ? 'weight' as const : 'hybrid' as const; return own?.primaryFocus === 'Strength' ? 'strength' as const : own?.primaryFocus === 'Body composition' ? 'weight' as const : 'hybrid' as const; })();
+  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, saved: savedAccessories, place: trainsWith?.place, gear: trainsWith?.gear || [], goal: buildGoal, plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
   const accessories = full.filter(block => block.kind === 'accessory');
   const accessoryNames = accessories.map(block => block.exercise).join('|');
   useEffect(() => {
@@ -285,7 +287,7 @@ export function HomePage() {
     count: full.length,
     start: () => {
       try { sessionStorage.setItem(FROM_PLAN_KEY, JSON.stringify({ title: recommendation.splitDay.name,
-        lifts: full.map(block => ({ exercise: block.exercise, muscle: block.muscle, weight: block.weight, reps: block.reps, ...(block.kind === 'accessory' ? { sets: block.sets || 3, accessory: true } : {}) })),
+        lifts: full.map(block => ({ exercise: block.exercise, muscle: block.muscle, weight: block.weight, reps: block.reps, rest: block.rest, ...(block.kind === 'accessory' ? { sets: block.sets || 3, accessory: true } : { backOff: block.backOff }) })),
         link: { recommendationId: recommendation.id, splitId: recommendation.splitDay.splitId, splitDayId: recommendation.splitDay.id, splitPosition: recommendation.splitDay.position, topSetIds: Object.fromEntries(selectedSets.map(set => [set.exercise, set.id])) } })); } catch { /* fine */ }
       navigate('/guided?plan=1');
     },

@@ -15,7 +15,7 @@ import { warmupRamp } from '../fullWorkout';
    is not (a barbell bench press, a machine Forge knows but Guided does not)
    gets a card with the muscle map in place of photos. */
 
-export type PlanLift = { exercise: string; muscle: string; weight: number; reps: number; sets?: number; accessory?: boolean };
+export type PlanLift = { exercise: string; muscle: string; weight: number; reps: number; sets?: number; accessory?: boolean; /* seconds between sets */ rest?: number; /* the sets after a top set */ backOff?: { sets: number; reps: number; weight: number } };
 export const FROM_PLAN_KEY = 'forge-guided-fromplan-v1';
 
 /* Forge's muscle names to the body map's. */
@@ -45,7 +45,7 @@ function moveFor(lift: PlanLift, metric: boolean): Move {
   const known = MOVES.find(move => canonicalLiftKey(move.name) === key);
   const unit = metric ? 'kilos' : 'pounds';
   const ramp = lift.accessory
-    ? `${lift.sets || 3} sets of ${lift.reps}${lift.weight > 0 ? ` at ${lift.weight} ${unit}` : ''}. About a minute between sets.`
+    ? `${lift.sets || 3} sets of ${lift.reps}${lift.weight > 0 ? ` at ${lift.weight} ${unit}` : ''}.`
     : lift.weight > 0
     ? `Your top set: ${lift.weight} ${unit} for ${lift.reps}. Stop with one or two reps left.`
     : `Work up to a weight you could do for ${lift.reps} with two reps left in the tank. That one set is your top set.`;
@@ -80,7 +80,15 @@ export function planWorkout(title: string, lifts: PlanLift[], metric: boolean): 
       });
     }
     /* An accessory from Build my workout: its working sets, shorter rest. */
-    steps.push({ move, sets: raw.sets || 1, reps: lift.reps, weight: lift.weight > 0 ? lift.weight : (move.load === 'none' ? null : bare), weightNote: lift.weight > 0 ? undefined : 'Set the weight you actually lift with − and +.', rest: raw.accessory ? 75 : 120, part: 'main' });
+    const rest = raw.rest || (raw.accessory ? 120 : 180);
+    steps.push({ move, sets: raw.sets && raw.accessory ? raw.sets : 1, reps: lift.reps, weight: lift.weight > 0 ? lift.weight : (move.load === 'none' ? null : bare), weightNote: lift.weight > 0 ? undefined : 'Set the weight you actually lift with − and +.', rest, part: 'main' });
+    /* THE BACK-OFFS, said and counted like any set: the top set is logged, the
+       back-offs are the work under it (id ends ":backoff", so they are not
+       logged as top sets). */
+    const back = raw.backOff;
+    if (!raw.accessory && back && back.sets > 0) {
+      steps.push({ move: { ...move, id: `${move.id}:backoff`, cue: `Back-off sets: ${back.sets} × ${back.reps}${back.weight ? ` at ${back.weight} ${metric ? 'kilos' : 'pounds'}` : ', a little lighter'}. Same form, steady reps.` }, sets: back.sets, reps: back.reps, weight: back.weight > 0 ? back.weight : null, rest, part: 'main' });
+    }
   }
-  return { title, focus: 'Full body', minutes: Math.max(10, lifts.reduce((sum, lift) => sum + (lift.accessory ? 5 : 7), 0)), steps };
+  return { title, focus: 'Full body', minutes: Math.max(10, Math.round(lifts.reduce((sum, lift) => sum + (lift.accessory ? (lift.sets || 3) * ((lift.rest || 120) + 45) / 60 : 13), 0))), steps };
 }
