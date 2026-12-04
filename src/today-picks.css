@@ -200,3 +200,12 @@
 /* "Not at this gym": a quiet text link, not another button on every row. */
 .tp-not-here { margin-left: auto; padding: 4px 0; border: 0; background: none; color: var(--muted); font: 600 13px var(--body, inherit); text-decoration: underline; text-underline-offset: 3px; }
 .tp-gym select { flex: 1; background: transparent !important; }
+/* Build my workout must never be wider than the phone. A long cardio line or
+   a nowrap link was stretching the grid, pushing the weights off screen. */
+.tp-groups { grid-template-columns: minmax(0, 1fr); }
+.tp-group, .tp-g-row, .tp-g-line > span { min-width: 0; overflow-wrap: anywhere; }
+.tp-g-row.cardio .tp-g-line b.soft { white-space: normal; }
+.tp-g-row.cardio .tp-g-line { flex-direction: column; align-items: flex-start; gap: 2px; }
+.tp-g-row.cardio .tp-g-line b.soft { text-align: left; }
+.tp-gym .text-button { white-space: normal; text-align: left; }
+.tp-gym label { flex-wrap: wrap; } .tp-gym select { min-width: 0; }

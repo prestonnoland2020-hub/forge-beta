@@ -467,7 +467,7 @@ export function HomePage() {
           </section>}
           {recommendation.cardio && <section className="tp-group">
             <p className="tp-group-head">Cardio</p>
-            <div className="tp-g-row"><div className="tp-g-line"><span>{recommendation.cardio.title}</span><b className="soft">{runDetail(recommendation.cardio.title, cardioPlanSummary(recommendation.cardio.session.plan))}</b></div></div>
+            <div className="tp-g-row cardio"><div className="tp-g-line"><span>{recommendation.cardio.title}</span><b className="soft">{runDetail(recommendation.cardio.title, cardioPlanSummary(recommendation.cardio.session.plan))}</b></div></div>
           </section>}
         </div>;
       })()}
