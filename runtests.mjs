@@ -16,14 +16,17 @@
      node runtests.mjs plan goal    only suites whose name matches
      node runtests.mjs --logic      skip anything needing a browser
 */
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, copyFileSync } from 'node:fs';
+/* seed.mjs is gitignored (it may be a real person's training). With none
+   here, the made-up athlete stands in, so 46 suites do not error out. */
+if (!existsSync('seed.mjs') && existsSync('seed.example.mjs')) copyFileSync('seed.example.mjs', 'seed.mjs');
 import { spawn } from 'node:child_process';
 
 const args = process.argv.slice(2);
 const logicOnly = args.includes('--logic');
 const filters = args.filter(arg => !arg.startsWith('--'));
 
-const SELF = ['runtests.mjs', 'seed.mjs', 'el.mjs', 'dialdriver.mjs', 'inspect.mjs', 'onboardflow.mjs'];
+const SELF = ['runtests.mjs', 'seed.mjs', 'seed.example.mjs', 'el.mjs', 'dialdriver.mjs', 'inspect.mjs', 'onboardflow.mjs'];
 const suites = readdirSync('.').filter(name => name.endsWith('.mjs') && !SELF.includes(name))
   .filter(name => !filters.length || filters.some(filter => name.includes(filter)))
   .sort();
@@ -98,7 +101,10 @@ for (const name of suites) {
   const extra = name === 'rlscheck.mjs' && existsSync('.forge-policies.json') ? [readFileSync('.forge-policies.json', 'utf8')] : [];
   if (name === 'rlscheck.mjs' && !extra.length) { results.push({ name, state: 'skipped', detail: 'needs the live policy list in .forge-policies.json' }); continue; }
   const started = Date.now();
-  const result = await run('npx', ['vite-node', name, ...extra], {}, SUITE_TIMEOUT_MS);
+  /* Suites import the app's own code, which refuses to load without a
+     Supabase address unless it is the preview build. Forty suites errored
+     on that alone when VITE_DEMO_MODE was left off the command line. */
+  const result = await run('npx', ['vite-node', name, ...extra], { VITE_DEMO_MODE: process.env.VITE_DEMO_MODE || 'true' }, SUITE_TIMEOUT_MS);
   const seconds = ((Date.now() - started) / 1000).toFixed(0);
   /* A SUITE THAT THREW IS NOT A SUITE THAT PASSED. A thrown page.goto or a
      missing selector exits non-zero with no check lines at all, and reading

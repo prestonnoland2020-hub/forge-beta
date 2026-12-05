@@ -1,3 +1,4 @@
+import { skippedOut } from '../lib/accessorySkips';
 import { addGym, atGym, markNotHere, missingHere, readGyms, writeGyms, type Gyms } from '../lib/gyms';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -232,7 +233,7 @@ export function HomePage() {
   const trainsWith = (() => { try { return JSON.parse(localStorage.getItem('forge-guided-prefs-v1') || 'null') as { place?: string; gear?: string[] } | null; } catch { return null; } })();
   /* The accessory rep range follows the goal: strength 6–8, everything else 8–10. */
   const buildGoal = (() => { const own = (setup as { wants?: string[]; primaryFocus?: string } | null); const wants = own?.wants || []; if (wants.length) return wants.includes('strength') && wants.includes('run') ? 'hybrid' as const : wants.includes('strength') ? 'strength' as const : wants.includes('weight') ? 'weight' as const : 'hybrid' as const; return own?.primaryFocus === 'Strength' ? 'strength' as const : own?.primaryFocus === 'Body composition' ? 'weight' as const : 'hybrid' as const; })();
-  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, saved: savedAccessories, place: trainsWith?.place, gear: trainsWith?.gear || [], goal: buildGoal, missing: missingHere(gyms), plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
+  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, saved: savedAccessories, place: trainsWith?.place, gear: trainsWith?.gear || [], goal: buildGoal, missing: new Set([...missingHere(gyms), ...skippedOut()]), plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
   const accessories = full.filter(block => block.kind === 'accessory');
   const accessoryNames = accessories.map(block => block.exercise).join('|');
   useEffect(() => {
@@ -377,20 +378,16 @@ export function HomePage() {
       <p className="tp-ask">What are you training today? <span>Swipe to change</span></p>
       {dayChips}
 
-      {/* THE OBJECTIVE. One line that says what today is for, and three that
-          say how. A first-time lift says how to find its number instead. */}
+      {/* THE OBJECTIVE. One line that says what today is for, and one that
+          says how. A first-time lift says how to find its number instead. */}
       {objective && <div className="tp-goal">
         <small>Today’s goal</small>
         <h3>{objective.exercise} {objective.weight > 0 ? <>{objective.weight}<em> {weightUnit}</em> × {objective.reps}</> : <>· find your {objective.reps}</>}</h3>
         {why && <p className="tp-why">{why}</p>}
-        <ol>
-          {objective.weight > 0
-            ? <><li>Warm up{ramp.length ? `: ${ramp.map((value, index) => `${value} × ${[5, 3, 1][index] ?? 1}`).join(', ')}` : ' with a few lighter sets'}</li>
-              <li>One top set of {objective.weight} × {objective.reps}. Stop with 1–2 reps left.</li></>
-            : <><li>Warm up with a few lighter sets, fewer reps each time.</li>
-              <li>Work up to a weight you could do {objective.reps} times with 2 reps left. That’s your top set.</li></>}
-          <li>{build === 'full' && recommendedSets.length ? 'Then the back-offs and accessories below.' : lines.length > 1 ? 'Log it, then the same for each lift below.' : 'Log it. That’s the day.'}</li>
-        </ol>
+        {/* ONE LINE OF HOW, not three: the rows below already say the rest. */}
+        <p className="tp-how">{objective.weight > 0
+          ? (ramp.length ? `Warm up: ${ramp.map((value, index) => `${value} × ${[5, 3, 1][index] ?? 1}`).join(', ')}. Stop the top set with 1–2 reps left.` : 'Warm up with a few lighter sets. Stop the top set with 1–2 reps left.')
+          : `Warm up, then work up to a weight you could do ${objective.reps} times with 2 reps left.`}</p>
       </div>}
 
       {recommendedSets.length > 0 && <div className="tp-build" role="tablist" aria-label="How much to do">
@@ -414,8 +411,7 @@ export function HomePage() {
           ? <b className="tp-set-load">{set.weight}<small> {weightUnit}</small><i>×</i>{set.reps}<small> reps</small></b>
           : <b className="tp-set-load open">Work up to {set.reps || 5} reps</b>}
         {wave && <div className="tp-set-wave" aria-label={`Rep plan for ${set.exercise}: ${wave.wave.join(', ')}. This week ${set.reps}.`}>
-          <div>{wave.wave.map((reps, step) => <span key={step} className={step === wave.at ? 'now' : step < wave.at ? 'past' : ''}>{reps}</span>)}</div>
-          <em>{wave.at < wave.wave.length - 1 ? `This week ${wave.wave[wave.at]}s · next week ${wave.wave[wave.at + 1]}s` : 'Max week — heaviest of the wave'}</em>
+                    <em>{wave.at < wave.wave.length - 1 ? `This week ${wave.wave[wave.at]}s · next week ${wave.wave[wave.at + 1]}s` : 'Max week — heaviest of the wave'}</em>
         </div>}
         {swapPanel(set)}
         </li>; })}

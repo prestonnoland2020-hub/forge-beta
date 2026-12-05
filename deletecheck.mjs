@@ -12,7 +12,8 @@ const browser = await chromium.launch({ executablePath: CHROME });
 let fails = 0;
 const check = (label, ok, detail = '') => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? ` — ${detail}` : ''}`); if (!ok) fails += 1; };
 
-const today = new Date().toISOString().slice(0, 10);
+/* The phone's own date, not UTC: after 6pm Central, UTC is already tomorrow. */
+const today = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date());
 const splitDays = [
   { name: 'Chest & Back', weekday: 'MON', dayType: 'strength', muscles: ['Chest', 'Back'], exercises: ['Bench Press'], cardioPolicy: 'none', cardio: [], recoveryStyle: 'Full rest', strengthDuration: '60', maxDuration: '60' },
   { name: 'Quality Cardio', weekday: 'TUE', dayType: 'cardio', muscles: [], exercises: [], cardioPolicy: 'forge', cardio: [], recoveryStyle: 'Full rest', strengthDuration: '45', maxDuration: '45' },
@@ -23,6 +24,8 @@ async function open(extra) {
   await page.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
   await page.addInitScript(([s, g, d, sd, ex]) => {
     localStorage.clear();
+    /* The daily check-in pops up at some hours and covers the screen. */
+    { const n = new Date(); localStorage.setItem('forge-checkin-snooze', `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`); }
     localStorage.setItem('forge-athlete-setup-v1:preview-user', JSON.stringify(s));
     localStorage.setItem('forge-goals', JSON.stringify(g));
     localStorage.setItem('forge-workout-history-v1', JSON.stringify(d));

@@ -64,7 +64,10 @@ export default defineConfig({
        over the thing being asserted. */
     name: 'forge-version-file',
     configResolved(config) { outDir = config.build.outDir || 'dist'; },
-    closeBundle() { writeFileSync(resolve(__dirname, outDir, 'version.json'), JSON.stringify({ build: buildId })); },
+    /* writeBundle is told the directory it just wrote, so the stamp cannot
+       land in a different build's folder (a test run once found dist's
+       version.json stamped by a later build, and every page said "updated"). */
+    writeBundle(options) { writeFileSync(resolve(options.dir || resolve(__dirname, outDir), 'version.json'), JSON.stringify({ build: buildId })); },
   }, {
     /* .env CARRIES VITE_DEMO_MODE=true FOR LOCAL WORK, and the deploy workflow
        overrides it, so production is safe. A local `npm run build` is not: it

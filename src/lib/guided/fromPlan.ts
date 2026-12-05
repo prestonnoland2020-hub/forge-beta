@@ -81,7 +81,7 @@ export function planWorkout(title: string, lifts: PlanLift[], metric: boolean): 
     }
     /* An accessory from Build my workout: its working sets, shorter rest. */
     const rest = raw.rest || (raw.accessory ? 120 : 180);
-    steps.push({ move, sets: raw.sets && raw.accessory ? raw.sets : 1, reps: lift.reps, weight: lift.weight > 0 ? lift.weight : (move.load === 'none' ? null : bare), weightNote: lift.weight > 0 ? undefined : 'Set the weight you actually lift with − and +.', rest, part: 'main' });
+    steps.push({ move, sets: raw.sets && raw.accessory ? raw.sets : 1, reps: lift.reps, weight: lift.weight > 0 ? lift.weight : (move.load === 'none' ? null : bare), weightNote: lift.weight > 0 ? undefined : 'Set the weight you actually lift with − and +.', rest, part: 'main', ...(raw.accessory ? { accessory: raw.exercise } : {}) });
     /* THE BACK-OFFS, said and counted like any set: the top set is logged, the
        back-offs are the work under it (id ends ":backoff", so they are not
        logged as top sets). */

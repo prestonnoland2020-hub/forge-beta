@@ -1,8 +1,9 @@
 /* BUILD MY WORKOUT FITS THE PHONE: no card wider than the screen, weights visible. */
 import { chromium } from 'playwright';
+import { existsSync } from 'node:fs';
 import { onboard } from './onboardflow.mjs';
 const BASE = 'http://localhost:4191';
-const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
+const b = await chromium.launch(existsSync('/opt/pw-browsers/chromium-1194/chrome-linux/chrome') ? { executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' } : {});
 const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'en-US' });
 const p = await c.newPage(); let fails = 0; const check = (l, ok, d = '') => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${l}${ok ? '' : ` — ${d}`}`); if (!ok) fails++; };
 await onboard(p, { base: BASE, name: 'Dana', focus: 'Get stronger', days: '4', lift: 'Bench', target: '275', current: '225', numbers: { Bench: 205 } });

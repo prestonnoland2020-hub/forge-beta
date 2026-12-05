@@ -209,3 +209,6 @@
 .tp-g-row.cardio .tp-g-line b.soft { text-align: left; }
 .tp-gym .text-button { white-space: normal; text-align: left; }
 .tp-gym label { flex-wrap: wrap; } .tp-gym select { min-width: 0; }
+/* Today, quieter: one line of how under the goal, and the rep wave as one line, not a row of chips. */
+.tp-goal .tp-how { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--ink-2); }
+.tp-set-wave { margin-top: 6px; }

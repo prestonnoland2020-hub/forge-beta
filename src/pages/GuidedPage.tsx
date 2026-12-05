@@ -1,3 +1,4 @@
+import { noteDone, noteSkipped } from '../lib/accessorySkips';
 import { FIRST_TIMER_HINT, wantsFirstTimerHint } from '../lib/guided/firstTimer';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { rememberGuidedFeel } from '../features/training/coachMemoryService';
@@ -457,6 +458,7 @@ export function GuidedPage() {
   };
   const setDone = () => {
     if (!step) return;
+    if (step.accessory) noteDone(step.accessory);
     setRunning(false);
     if (step.part !== 'main') { record(null); goTo(stepIndex + 1); return; }
     setPhase('feel');
@@ -466,6 +468,8 @@ export function GuidedPage() {
   const reported = useRef<{ reps?: number; weight?: number } | null>(null);
   /* What the last set of each move was, so the next card can say what changed. */
   const prevSet = useRef<Record<number, SetFacts>>({});
+  /* Accessories skipped in this workout: each counts once toward "skipped twice, swapped". */
+  const skippedThisWorkout = useRef(new Set<string>());
   const originMove = useRef<Record<number, string>>({});
   const record = (feel: Feel | null) => {
     if (!step) return;
@@ -633,7 +637,7 @@ export function GuidedPage() {
       if (command === 'easier' || command === 'harder') { swap(command); return; }
       if (command === 'heavier') { bump(1); return; }
       if (command === 'lighter') { bump(-1); return; }
-      if (command === 'skip') { goTo(stepIndex + 1); return; }
+      if (command === 'skip') { if (step?.accessory) noteSkipped(step.accessory, skippedThisWorkout.current); goTo(stepIndex + 1); return; }
     }
     if (phase === 'feel') {
       if (command === 'easy') answer('easy', saidWayEasy(heardText));
