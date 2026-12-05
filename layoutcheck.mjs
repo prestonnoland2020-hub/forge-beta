@@ -80,7 +80,12 @@ for (const width of [375, 390]) {
   const p = await c.newPage(); const errors = []; p.on('pageerror', e => errors.push(String(e)));
   for (const screen of SCREENS) {
     /* A fresh load per screen: the long-names pass rewrites the page. */
-    await p.goto('about:blank'); await p.goto(`${BASE}/#${screen.path}`, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1800);
+    await p.goto('about:blank'); await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(1500);
+    /* A cold launch always opens Today, so move inside the app; then make
+       sure this really is the screen being checked, not Today again. */
+    if (screen.path !== '/') { await p.evaluate(path => { location.hash = `#${path}`; }, screen.path); await p.waitForTimeout(1500); }
+    const at = await p.evaluate(() => location.hash.replace(/^#/, '').split('?')[0] || '/');
+    check(`${screen.name} opened (${screen.path})`, at === screen.path, `landed on ${at}`);
     if (screen.then) await screen.then(p);
     const bad = await p.evaluate(overflowing);
     const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
