@@ -89,11 +89,16 @@ export function InsightsClassic() {
       .filter(point => point.value > 0);
   }, [records, rangeCutoffIso, endMetric]);
   const selectedLift = prLift || lifts[0] || '';
+  const HIGH_REPS = 15;
   const prSeries = useMemo(() => {
     const byDay = new Map<string, { value: number; reps: number }>();
     records.filter(record => record.date >= rangeCutoffIso).forEach(record => (record.topSets || []).forEach(set => {
       if (set.completed === false || set.lift !== selectedLift || !set.weight) return;
       if (prMode === '1rm' && set.reps !== 1) return;
+      /* A BURNOUT SET IS NOT STRENGTH. 60 lb × 50 read as an 80 lb max and
+         dragged the axis to 0, flattening a 360 → 414 climb. Past 15 reps a
+         set says nothing about how strong someone is. */
+      if (set.reps > HIGH_REPS) return;
       const value = prMode === 'calc' ? topSetMax(set) : set.weight;
       if (!value) return;
       const held = byDay.get(record.date);
@@ -112,6 +117,10 @@ export function InsightsClassic() {
     records.filter(record => record.date >= rangeCutoffIso).forEach(record => (record.topSets || []).forEach(set => {
       if (set.completed === false || set.lift !== selectedLift || !set.weight) return;
       if (prMode === '1rm' && set.reps !== 1) return;
+      /* A BURNOUT SET IS NOT STRENGTH. 60 lb × 50 read as an 80 lb max and
+         dragged the axis to 0, flattening a 360 → 414 climb. Past 15 reps a
+         set says nothing about how strong someone is. */
+      if (set.reps > HIGH_REPS) return;
       const value = prMode === 'calc' ? topSetMax(set) : set.weight;
       if (!value) return;
       entries.push({ date: record.date, value });
