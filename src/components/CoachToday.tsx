@@ -12,7 +12,9 @@ import { NUDGE_KEY, NUDGE_LINE, showNudge, dismissNudge, type NudgeState } from 
 
 const read = <T,>(key: string, fallback: T): T => { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; } };
 
-export type CoachPlan = { title: string; count: number; start: () => void; extra?: string };
+export type CoachPlan = { title: string; count: number; start: () => void; extra?: string; minutes?: number; setMinutes?: (minutes: number) => void };
+/* How long they have today: the workout is rebuilt to fit. */
+const TIMES = [30, 45, 60, 75, 90];
 /* The plan's run for today, on a day with no lifting. */
 export type CoachRun = { title: string; detail: string; open: () => void };
 
@@ -51,6 +53,7 @@ export function CoachToday({ plan, run, context, coached = false }: { plan?: Coa
     {nudgeLine}
     <p className="ct-lead">Your full workout for today, {plan.count} {plan.count === 1 ? 'exercise' : 'exercises'}. Videos for every move, and your coach talks you through each set and logs it for you.</p>
     {plan.extra && <p className="ct-why">{plan.extra}</p>}
+    {plan.setMinutes && <div className="ct-times" role="radiogroup" aria-label="Time for lifting today">{[...new Set([...TIMES, plan.minutes || 60])].sort((a, b) => a - b).map(m => <button type="button" role="radio" aria-checked={plan.minutes === m} key={m} className={plan.minutes === m ? 'on' : ''} onClick={() => plan.setMinutes?.(m)}>{m} min</button>)}</div>}
     <button type="button" className="button wide" onClick={plan.start}>Start guided workout</button>
     <button type="button" className="ct-more" onClick={() => setOwnPick(true)}>Let the coach pick a different workout</button>
   </section>;
