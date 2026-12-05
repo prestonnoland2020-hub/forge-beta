@@ -659,3 +659,6 @@ svg.icon { display: inline-block; flex: none; vertical-align: -0.18em; }
 .ss-guide-entry > span:last-child { font-size: 24px; color: var(--accent-text, var(--accent)); }
 .ss-settings .ss-settings-actions { display: flex; flex-wrap: wrap; gap: 16px; }
 .cardio-add-row { width: 100%; min-height: 54px; border: 1px dashed var(--line); background: transparent; color: var(--ink); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+/* The "Today 265 lb × 2 reps" line wraps instead of being cut off with "…". */
+.top-set-row-name { grid-template-columns: minmax(0, 1fr); }
+.top-set-row-name small { white-space: normal; overflow-wrap: anywhere; }

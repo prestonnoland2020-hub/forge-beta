@@ -1,0 +1,41 @@
+name: Checks
+
+# Every pull request, and every push to main, must pass these before it
+# reaches anyone's phone: the logic tests, and the phone-size layout check
+# (nothing wider than the screen, on every main screen). Added after Build
+# my workout shipped 566px wide on a 390px phone and every text test passed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Logic tests
+        run: VITE_DEMO_MODE=true node runtests.mjs --logic
+      - run: npm install --no-save playwright@1.56.1 wait-on
+      - run: npx playwright install --with-deps chromium
+      - name: Build the preview app
+        run: VITE_DEMO_MODE=true npx vite build --outDir dist
+      - name: Fits a phone
+        run: |
+          [ -f seed.mjs ] || cp seed.example.mjs seed.mjs
+          npx vite preview --outDir dist --port 4191 --host 127.0.0.1 &
+          npx wait-on -t 30000 http://127.0.0.1:4191/
+          LAYOUT_SHOTS=1 node layoutcheck.mjs
+          node buildfit.mjs
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-screenshots
+          path: /tmp/layout-*.png

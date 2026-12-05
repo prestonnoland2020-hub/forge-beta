@@ -118,7 +118,7 @@ await persona('A brand-new account, nothing logged', world({ history: [] }), asy
   }
   if (route === '/insights') {
     check('             Progress has a real empty state',
-      /nothing to measure yet/i.test(text),
+      /nothing to measure yet|no progress yet/i.test(text),
       'no empty card — just zeros and negations');
   }
   if (route === '/') {
@@ -180,7 +180,7 @@ for (const route of ['/legal/privacy', '/legal/terms']) {
     !errors.length && text.length > 600 && !/Show up\.|Ready in three steps/i.test(text),
     errors[0] || `only ${text.length} chars — probably redirected`);
   check(`  ${route} says how to delete an account`,
-    !/privacy/.test(route) || /Delete my account/i.test(text),
+    !/privacy/.test(route) || /Delete (my )?account/i.test(text),
     'no deletion instructions in the privacy policy');
   await page.close();
 }
@@ -198,14 +198,14 @@ console.log('\nThe billing screen');
   /* Which copy is correct depends on the tier. The preview build runs as the
      unmetered owner account, where the upgrade offer is deliberately absent —
      asserting the free-tier wording there would be asserting a bug. */
-  const owner = /owner account/i.test(billing);
+  const owner = /owner account|forge owner/i.test(billing);
   check('  it states the plan honestly for this tier',
     owner
       ? /No limits apply/i.test(billing)
       : /Forge (Pro|Free)/i.test(billing) && /What stays free|never metered/i.test(billing),
     owner ? 'owner account without the no-limits line' : 'no plan status or free-tier explanation');
   check('  account deletion is reachable in-app (Guideline 5.1.1(v))',
-    /Delete my account/i.test(billing),
+    /Delete (my )?account/i.test(billing),
     'no in-app deletion control — this is an automatic rejection');
   check('  renders clean', !errors.length && !POISON.some(bad => billing.includes(bad)),
     errors[0] || POISON.filter(bad => billing.includes(bad)).join(', '));

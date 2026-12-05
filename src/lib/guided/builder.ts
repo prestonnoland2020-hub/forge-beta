@@ -22,6 +22,7 @@ export type Step = {
   weightNote?: string;   // "Start light" on a machine she has never used
   rest: number;          // seconds after each set
   part: 'warmup' | 'main' | 'cooldown';
+  accessory?: string;    // Build my workout accessory: its name, so a skip can be counted (lib/accessorySkips)
 };
 export type Workout = { title: string; focus: Focus; minutes: number; steps: Step[] };
 

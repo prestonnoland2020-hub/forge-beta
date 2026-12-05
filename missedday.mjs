@@ -8,7 +8,8 @@ const BASE = 'http://localhost:4193';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome' });
 let fails = 0;
 const check = (label, ok, detail = '') => { console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? ` — ${detail}` : ''}`); if (!ok) fails += 1; };
-const iso = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+/* The phone's own date, not UTC: after 6pm Central, UTC is already tomorrow. */
+const iso = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const today = iso(0), yesterday = iso(1), twoBack = iso(2);
 
 const splitDays = [
@@ -33,6 +34,8 @@ const page = await browser.newPage({ viewport: { width: 430, height: 950 } });
 await page.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
 await page.addInitScript(([s, g, d, sd, p]) => {
   localStorage.clear();
+  /* The daily check-in pops up at some hours and covers the screen. */
+  { const n = new Date(); localStorage.setItem('forge-checkin-snooze', `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`); }
   localStorage.setItem('forge-athlete-setup-v1:preview-user', JSON.stringify(s));
   localStorage.setItem('forge-goals', JSON.stringify(g));
   localStorage.setItem('forge-workout-history-v1', JSON.stringify(d));
