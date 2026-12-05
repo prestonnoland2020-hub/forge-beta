@@ -202,13 +202,14 @@ export function buildFullWorkout(input: { topSets: TopLine[]; dayMuscles: string
   let accessories = [...firsts, ...seconds].slice(0, MAX_ACCESSORIES);
 
   /* IF IT DOES NOT FIT: one set off everything (3 → 2, 2 → 1, back-offs 2 →
-     1) before anything is dropped; then the last 1-set accessories go. */
+     1) before anything is dropped; then the last accessories go, all of them
+     if that is what the time allows. The top sets always stay. */
   const room = accessoryMinutes(topSets.length, input.minutes);
   const cost = (list: WorkoutBlock[]) => list.reduce((sum, block) => sum + (block.sets || 0) * setMinutes(block.muscle), 0);
   if (cost(accessories) > room) {
     accessories = accessories.map(block => ({ ...block, sets: Math.max(1, (block.sets || 1) - 1), plan: block.plan.replace(/^(.*?)(\d+) × /, (_, lead, n) => `${lead}${Math.max(1, Number(n) - 1)} × `) }));
     tops.forEach(block => { if (block.backOff && block.backOff.sets > 1) { block.backOff = { ...block.backOff, sets: block.backOff.sets - 1 }; block.sets = block.backOff.sets; block.plan = block.plan.replace(/Then (\d+) ×/, `Then ${block.backOff.sets} ×`); } });
-    while (accessories.length > 2 && cost(accessories) > room) accessories.pop();
+    while (accessories.length && cost(accessories) > room) accessories.pop();
   }
   return [...tops, ...accessories];
 }

@@ -13,9 +13,6 @@ import {
 import { localDayIso } from '../lib/time';
 import '../partners-slim.css';
 import { SearchField } from '../components/SearchField';
-import { useWorkoutHistory } from '../features/training/WorkoutHistoryProvider';
-import { sameLift } from '../lib/liftAliases';
-import { calculateEstimatedOneRepMax } from '../lib/strength';
 import { Overlay } from '../components/Overlay';
 
 const MESSAGES: Record<AddResult, string> = {
@@ -144,43 +141,16 @@ export function PartnersPage() {
   /* WHO TRAINED LAST, AND WHAT IT MEANS FOR THE TWO OF YOU. The page is the
      partnership, not a search form: partners in the order they last trained,
      the session each one did, and a line or two read against your own log. */
-  const { records } = useWorkoutHistory();
   const ago = (iso: string) => {
     const gap = Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${iso}T12:00:00`).getTime()) / 86400000);
     return gap <= 0 ? 'today' : gap === 1 ? 'yesterday' : gap < 7 ? `${gap} days ago` : new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   };
   const lastDayOf = (partner: Partner) => days[partner.friendId]?.[0]?.date || (partner.trainedToday ? today : partner.lastTrained) || '';
   const ordered = [...partners].sort((a, b) => lastDayOf(b).localeCompare(lastDayOf(a)));
-  const myLast = records.reduce((latest, record) => record.date > latest && record.date <= today ? record.date : latest, '');
-  const weekAgo = localDayIso(new Date(Date.now() - 6 * 86400000));
-  const myWeek = new Set(records.filter(record => record.date >= weekAgo && record.date <= today).map(record => record.date)).size;
+  /* JUST THEIR LAST WORKOUT. No head-to-head tiles and no "you trained
+     last" line: Preston wanted the tab to show what each partner did, not
+     a comparison. The partner's own page still has the charts. */
   const first = (partner: Partner) => (partner.displayName || partner.username).split(' ')[0];
-  const leader = ordered.find(partner => lastDayOf(partner));
-  const headline = !leader ? ''
-    : myLast && myLast >= lastDayOf(leader) ? `You trained last, ${ago(myLast)}. ${first(leader)} ${myLast === lastDayOf(leader) ? 'did too' : `last trained ${ago(lastDayOf(leader))}`}.`
-    : `${first(leader)} trained last, ${ago(lastDayOf(leader))}. ${myLast ? `You last trained ${ago(myLast)}.` : 'Your turn.'}`;
-  /* HEAD TO HEAD, NOT SENTENCES. Each insight is a label and two rows (them,
-     you) so the eye reads numbers side by side; the higher one is marked. */
-  type Versus = { label: string; theirs: string; mine: string; lead: 'theirs' | 'mine' | 'level' };
-  const insights = (partner: Partner, recent: PartnerDay[]): Versus[] => {
-    const out: Versus[] = [];
-    const theirWeek = recent.filter(day => day.date >= weekAgo).length;
-    if (theirWeek || myWeek) out.push({ label: 'Last 7 days', theirs: `${theirWeek}`, mine: `${myWeek}`,
-      lead: theirWeek === myWeek ? 'level' : theirWeek > myWeek ? 'theirs' : 'mine' });
-    /* A lift you both do: their latest set beside yours. */
-    const myLatest = records.filter(record => record.date <= today).sort((a, b) => b.date.localeCompare(a.date)).flatMap(record => record.topSets || []);
-    for (const day of recent) {
-      const match = day.lifts.map(lift => {
-        const mine = myLatest.find(set => sameLift(set.lift, lift.name) && set.weight && set.reps);
-        if (!mine) return null;
-        const a = calculateEstimatedOneRepMax(lift.weight, lift.reps) ?? 0; const b = calculateEstimatedOneRepMax(Number(mine.weight), Number(mine.reps)) ?? 0;
-        return { label: lift.name, theirs: `${lift.weight}×${lift.reps}`, mine: `${mine.weight}×${mine.reps}`,
-          lead: Math.round(a) === Math.round(b) ? 'level' : a > b ? 'theirs' : 'mine' } as Versus;
-      }).find(Boolean);
-      if (match) { out.push(match); break; }
-    }
-    return out;
-  };
   const [removing, setRemoving] = useState<Partner | null>(null);
   const searchingNow = username.trim().length >= 2;
 
@@ -226,14 +196,12 @@ export function PartnersPage() {
           </button>)}
         </div>}
       </div>}
-      {headline && <p className="ps-headline">{headline}</p>}
       {ordered.map(partner => {
         const recent = days[partner.friendId] || [];
         const todays = recent.find(day => day.date === today);
         const last = todays || recent[0];
         const status = partner.trainedToday || todays ? 'Trained today' : lastTrainedLabel(last?.date || partner.lastTrained);
         const fallback = !last && partner.trainedToday ? didToday(partner, unit) : '';
-        const notes = insights(partner, recent);
         return <article className={`card ps-card${partner.trainedToday || todays ? ' done' : ''}`} key={partner.friendId}>
           <Link className="ps-main" to={`/partners/${partner.friendId}`} state={origin ? { origin, viaList: true } : undefined}>
             <span className="partner-mark" aria-hidden="true">{(partner.displayName || partner.username).slice(0, 2).toUpperCase()}</span>
@@ -244,15 +212,10 @@ export function PartnersPage() {
             </div>
           </Link>
           {last && <ul className="ps-session" aria-label={`${first(partner)}’s ${todays ? 'workout today' : 'last workout'}`}>
-            {last.lifts.slice(0, 5).map((lift, index) => <li key={`${lift.name}-${index}`}><span>{lift.name}</span><b>{lift.weight} {unit} × {lift.reps}</b></li>)}
-            {last.lifts.length > 5 && <li><span>+{last.lifts.length - 5} more</span></li>}
+            {last.lifts.slice(0, 6).map((lift, index) => <li key={`${lift.name}-${index}`}><span>{lift.name}</span><b>{lift.weight} {unit} × {lift.reps}</b></li>)}
+            {last.lifts.length > 6 && <li><span>+{last.lifts.length - 6} more</span></li>}
             {last.cardio.map((session, index) => { const parts = session.summary.split(' · ').filter(Boolean); return <li key={`c-${index}`}><span>{session.name}</span><b>{parts.slice(1).join(' · ')}</b></li>; })}
           </ul>}
-          {notes.length > 0 && <div className="ps-vs">{notes.map(note => <div className={`ps-vs-item lead-${note.lead}`} key={note.label}>
-            <span className="ps-vs-label">{note.label}</span>
-            <span className="ps-vs-row theirs"><small>{first(partner)}</small><b>{note.theirs}</b></span>
-            <span className="ps-vs-row mine"><small>You</small><b>{note.mine}</b></span>
-          </div>)}</div>}
           <button type="button" className="ps-x" aria-label={`Remove ${partner.displayName}`} onClick={() => setRemoving(partner)}>×</button>
         </article>;
       })}

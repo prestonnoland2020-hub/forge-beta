@@ -1,5 +1,4 @@
 import { skippedOut } from '../lib/accessorySkips';
-import { addGym, atGym, markNotHere, missingHere, readGyms, writeGyms, type Gyms } from '../lib/gyms';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CoachToday, TodayModeSwitch, TODAY_MODE_KEY } from '../components/CoachToday';
@@ -161,13 +160,6 @@ export function HomePage() {
     const next = days.slice(1, 2).map(day => `${weekday(day.offset)} ${day.name}`).join('');
     return <Link className="plan-link" to="/plan">See your plan{next ? <span> · Next: {next}</span> : null} ›</Link>;
   })();
-  /* Which gym, and what is not there (lib/gyms). */
-  const [gyms, setGyms] = useState<Gyms>(() => readGyms());
-  const [namingGym, setNamingGym] = useState(false);
-  const [gymName, setGymName] = useState('');
-  /* Rows stay clean; "Missing something?" shows the Not-here links. */
-  const [markingGym, setMarkingGym] = useState(false);
-  const saveGyms = (next: Gyms) => { setGyms(next); writeGyms(next); };
   if (loading && !recommendation) return <div className="forge-feed"><section className="feed-state card"><span className="eyebrow">Today</span><h2>Preparing your workout</h2><p>Checking your latest training.</p></section></div>;
   if (!recommendation) return <div className="forge-feed"><section className="feed-state card"><span className="eyebrow">One quick setup</span><h2>Build your first training day</h2><p>Add a split day so Forge knows what comes next.</p><Link className="button" to="/split?guide=1&from=home">Build my split step by step <Icon name="arrow"/></Link></section><SplitGuidePrompt /></div>;
 
@@ -224,7 +216,13 @@ export function HomePage() {
   const stuck = stuckLifts(liftNames, records, library);
   /* How long this day's lifting is meant to take, from the split: it decides
      how many accessories fit (lib/fullWorkout). */
-  const dayMinutes = (() => { try { const plan = JSON.parse(localStorage.getItem('forge-training-plan-v1') || 'null') as { days?: Array<{ name?: string; strengthDuration?: string | number; maxDuration?: string | number }> } | null; const day = plan?.days?.find(item => item.name === recommendation.splitDay.name); return Number(day?.strengthDuration || day?.maxDuration) || undefined; } catch { return undefined; } })();
+  const planMinutes = (() => { try { const plan = JSON.parse(localStorage.getItem('forge-training-plan-v1') || 'null') as { days?: Array<{ name?: string; strengthDuration?: string | number; maxDuration?: string | number }> } | null; const day = plan?.days?.find(item => item.name === recommendation.splitDay.name); return Number(day?.strengthDuration || day?.maxDuration) || undefined; } catch { return undefined; } })();
+  /* TIME TODAY. The split says how long this day takes; before a guided
+     workout the athlete can say how long they actually have, and the
+     workout shrinks or grows to fit (lib/fullWorkout: a set off everything,
+     then accessories go; top sets always stay). Just for today. */
+  const [timeToday, setTimeToday] = useState<number | null>(null);
+  const dayMinutes = timeToday ?? planMinutes;
   /* THE SAME ACCESSORIES EVERY TIME THIS DAY COMES ROUND, and only what they
      have to train with. The day's picks are kept (and travel with the
      account); where they train and what they own is the coach setup. */
@@ -233,7 +231,7 @@ export function HomePage() {
   const trainsWith = (() => { try { return JSON.parse(localStorage.getItem('forge-guided-prefs-v1') || 'null') as { place?: string; gear?: string[] } | null; } catch { return null; } })();
   /* The accessory rep range follows the goal: strength 6–8, everything else 8–10. */
   const buildGoal = (() => { const own = (setup as { wants?: string[]; primaryFocus?: string } | null); const wants = own?.wants || []; if (wants.length) return wants.includes('strength') && wants.includes('run') ? 'hybrid' as const : wants.includes('strength') ? 'strength' as const : wants.includes('weight') ? 'weight' as const : 'hybrid' as const; return own?.primaryFocus === 'Strength' ? 'strength' as const : own?.primaryFocus === 'Body composition' ? 'weight' as const : 'hybrid' as const; })();
-  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, saved: savedAccessories, place: trainsWith?.place, gear: trainsWith?.gear || [], goal: buildGoal, missing: new Set([...missingHere(gyms), ...skippedOut()]), plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
+  const full = buildFullWorkout({ topSets: lines, dayMuscles: recommendation.splitDay.muscles || [], library, records, metric, unit: weightUnit, minutes: dayMinutes, saved: savedAccessories, place: trainsWith?.place, gear: trainsWith?.gear || [], goal: buildGoal, missing: skippedOut(), plateaus: new Map([...stuck].map(([key, value]) => [key, value.variation])) });
   const accessories = full.filter(block => block.kind === 'accessory');
   const accessoryNames = accessories.map(block => block.exercise).join('|');
   useEffect(() => {
@@ -294,6 +292,8 @@ export function HomePage() {
   const coachPlan = recommendedSets.length ? {
     title: recommendation.splitDay.name,
     count: full.length,
+    minutes: dayMinutes ?? 60,
+    setMinutes: (value: number) => setTimeToday(value),
     start: () => {
       try { sessionStorage.setItem(FROM_PLAN_KEY, JSON.stringify({ title: recommendation.splitDay.name,
         lifts: full.map(block => ({ exercise: block.exercise, muscle: block.muscle, weight: block.weight, reps: block.reps, rest: block.rest, ...(block.kind === 'accessory' ? { sets: block.sets || 3, accessory: true } : { backOff: block.backOff }) })),
@@ -439,26 +439,9 @@ export function HomePage() {
           </section>
           {acc.length > 0 && <section className="tp-group">
             <p className="tp-group-head">Accessories{shared && <small>{shared[0].toUpperCase() + shared.slice(1)}</small>}</p>
-            {/* WHICH GYM. One line: pick it, or add one. Rows then offer
-                "Not here" for anything this gym does not have. */}
-            <div className="tp-gym">
-              {namingGym
-                ? <form onSubmit={event => { event.preventDefault(); if (gymName.trim()) saveGyms(addGym(gyms, gymName)); setGymName(''); setNamingGym(false); }}>
-                    <input aria-label="Gym name" autoFocus value={gymName} onChange={event => setGymName(event.target.value)} placeholder="Gym name" maxLength={40} />
-                    <button type="submit" className="text-button">Save</button>
-                    <button type="button" className="text-button" onClick={() => { setNamingGym(false); setGymName(''); }}>Cancel</button>
-                  </form>
-                : gyms.gyms.length
-                  ? <label>At <select aria-label="Which gym" value={gyms.current || ''} onChange={event => { if (event.target.value === '+') { setNamingGym(true); return; } saveGyms(atGym(gyms, event.target.value || null)); }}>
-                      <option value="">Any gym</option>
-                      {gyms.gyms.map(gym => <option key={gym} value={gym}>{gym}</option>)}
-                      <option value="+">Add a gym…</option>
-                    </select>{gyms.current && <button type="button" className="text-button" onClick={() => setMarkingGym(on => !on)}>{markingGym ? 'Done' : 'Missing something?'}</button>}</label>
-                  : <button type="button" className="text-button" onClick={() => setNamingGym(true)}>Train at more than one gym? Add your gym</button>}
-            </div>
             {acc.map((block, index) => { const { sets, note } = split(block.plan); return <div className="tp-g-row" key={`${block.exercise}-${index}`}>
               <div className="tp-g-line"><span>{block.exercise}</span><b className="soft">{sets}</b></div>
-              {((!shared && note) || (gyms.current && markingGym)) && <div className="tp-g-foot">{!shared && note ? <em>{note}</em> : null}{gyms.current && markingGym && <button type="button" className="tp-not-here" onClick={() => saveGyms(markNotHere(gyms, block.exercise))}>Not at this gym</button>}</div>}
+              {!shared && note && <div className="tp-g-foot"><em>{note}</em></div>}
             </div>; })}
           </section>}
           {recommendation.cardio && <section className="tp-group">
