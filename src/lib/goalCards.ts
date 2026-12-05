@@ -60,7 +60,7 @@ export function goalCardFacts(cards: GoalCard[], maxMode: MaxMode) {
       shownOnCard: progress.currentText ? `${progress.currentText}${goal.type === 'Strength' ? ` (${maxMode === 'tested' ? 'tested' : 'calculated'} max)` : ''}` : null,
       target: progress.targetText,
       status: progress.label,
-      percent: progress.share === null ? null : Math.round(progress.share * 100),
+      percent: progress.share === null ? null : progress.share >= 1 ? 100 : Math.min(99, Math.floor(progress.share * 100)), // 100% only when reached
       ...(p ? {
         projectedOnGoalDate: show(p.typical),
         bestCaseOnGoalDate: show(p.ceiling),

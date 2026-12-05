@@ -258,6 +258,11 @@ export function GoalsPage({ embedded = false }: { embedded?: boolean } = {}) {
           const isOpen = index === activeIndex;
           const delay = 120 + (index * 110);
           const pct = item.share === null ? 0 : item.share;
+          /* 100% MEANS REACHED. 498 of 500 is 99.6%, which rounded to "100%"
+             with a full bar next to "On track". Short of the goal it reads at
+             most 99% and the bar stops visibly short. */
+          const shown = pct >= 1 ? 100 : Math.min(99, Math.floor(pct * 100));
+          const barWidth = pct >= 1 ? 100 : Math.min(97, pct * 100);
           return <li className={`gx-card tone-${item.tone}${isOpen ? ' open' : ''}`} key={`${goal.title}-${index}`} style={{ '--gx-delay': `${delay}ms`, animationDelay: `${order * 70}ms` } as CSSProperties}>
             <button className="gx-face" onClick={() => { tap(); toggleGoal(index); }} aria-expanded={isOpen}>
               <span className="gx-top"><strong className="gx-title">{goal.title.replace(/ (hh:)?mm:ss$/, '')}</strong><span className={`gx-pill tone-${item.tone}`}>{item.label}</span></span>
@@ -266,10 +271,10 @@ export function GoalsPage({ embedded = false }: { embedded?: boolean } = {}) {
                 <span className="gx-arrow" aria-hidden="true"><Icon name="arrow" size={14}/></span>
                 <span className="gx-target">{item.targetText}<small>goal</small></span>
               </span>
-              <span className="gx-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct * 100)} aria-label={`${goal.title}: ${Math.round(pct * 100)}%`}>
-                <i style={{ width: filled ? `${Math.max(item.share === null ? 0 : 4, pct * 100)}%` : '0%' }} />
+              <span className="gx-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown} aria-label={`${goal.title}: ${shown}%`}>
+                <i style={{ width: filled ? `${Math.max(item.share === null ? 0 : 4, barWidth)}%` : '0%' }} />
               </span>
-              <span className="gx-foot"><b>{item.share === null ? (goal.type === 'Strength' ? 'Starts with your first set' : goal.type === 'Body Composition' ? 'Starts with a weigh-in' : /hyrox/i.test(`${goal.exercise || ''} ${goal.title}`) ? 'Starts with a HYROX time' : expectedRunMiles(goal) === null ? 'Starts with your first logged time' : 'Starts with your first run') : <><CountUp to={pct * 100} delay={delay} />%</>}</b><small>{dueText(goal.date)}</small></span>
+              <span className="gx-foot"><b>{item.share === null ? (goal.type === 'Strength' ? 'Starts with your first set' : goal.type === 'Body Composition' ? 'Starts with a weigh-in' : /hyrox/i.test(`${goal.exercise || ''} ${goal.title}`) ? 'Starts with a HYROX time' : expectedRunMiles(goal) === null ? 'Starts with your first logged time' : 'Starts with your first run') : <><CountUp to={shown} delay={delay} format={value => `${Math.min(shown, Math.round(value))}`} />%</>}</b><small>{dueText(goal.date)}</small></span>
             </button>
             {isOpen && verdicts[index]?.prediction && <GoalPredictionCard verdict={verdicts[index]} date={goal.date} unit={setup?.units === 'Metric' ? 'kg' : 'lb'} hoursFirst={String(goal.unit || '').includes('hh:mm:ss')} now={item.current} quickWin={quickWins[index]} onAddQuickWin={win => saveGoal(win.goal, null)} />}
             {/* With a prediction, the card above already says where the goal lands;
