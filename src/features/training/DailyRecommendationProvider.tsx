@@ -9,6 +9,8 @@ import { enduranceTarget } from '../../lib/qualitySession';
 import { peakConflict } from '../../lib/interference';
 import { paceModel } from '../../lib/paceModel';
 import { medianWeeklyMiles,longestContinuousRun } from '../../lib/goalTrajectory';
+import { catchUpMiles } from '../../lib/weekCatchUp';
+import { runLines } from '../../lib/stats';
 import { planRunningEvidence } from './planRunningEvidence';
 import { useProfileSetup } from '../profile/ProfileSetupProvider';
 import { useAdaptiveTraining } from './AdaptiveTrainingProvider';
@@ -226,6 +228,7 @@ export function DailyRecommendationProvider({children}:{children:ReactNode}){
        called 3.5. One window, one answer. */
     const planRhythm=(()=>{try{return (JSON.parse(localStorage.getItem('forge-training-plan-v1')||'null')?.rhythm==='weekly'?'weekly':'rolling') as 'weekly'|'rolling'}catch{return 'rolling' as const}})();
     const windowDays=weekCycleDays(storedPlan.startDate,currentWeekIndex(storedPlan),days,planRhythm,{position:generatedBase.splitDay.position});
+    const windowStartIso=(()=>{const start=new Date(`${storedPlan.startDate}T12:00:00`);start.setDate(start.getDate()+currentWeekIndex(storedPlan)*7);return `${start.getFullYear()}-${String(start.getMonth()+1).padStart(2,'0')}-${String(start.getDate()).padStart(2,'0')}`;})();
     const week=resolveWeekRunning(rawWeek,windowDays,{easyRunWeeks:easyRunWeeks(athleteNotes,isoToday()),runningDays:Number(setup?.runningDays)||profile?.runningDays,minWeeklyMileage:Number(setup?.minWeeklyMileage)||0,maxWeeklyMileage:Number(setup?.maxWeeklyMileage)||0,weeklyMileage:Number(setup?.weeklyMileage)||profile?.weeklyMileage,/* The profile's readiness, as the Plan tab resolves with: a low-confidence guess counts as ready, so a hard run is never dropped here and kept there. */readiness:profile?.readiness,goalPaceSecondsPerMile:enduranceTarget(goals)?.paceSecondsPerMile,goalMiles:enduranceTarget(goals)?.miles,/* The same evidence the Plan tab resolves with — what he actually runs, his longest run, the judged paces and ladder levels. Without them the hard run was sized differently here, and the easy miles left over with it: Today said 3 mi where the week list said 2.5. */longestRunMiles:profile?.longestRunMiles,recentWeeklyMileage:medianWeeklyMiles(records),recentLongestRun:longestContinuousRun(records),paces:runEvidence?.paces||paceModel(records,enduranceTarget(goals),date,medianWeeklyMiles(records),setup?.excludedEfforts||[]),levels:runEvidence?.levels.levels},planBlockFor(storedPlan,goals));
     /* THE PLAN OWNS TODAY'S CARDIO. The engine's weekly generator was a
        second opinion that could contradict the block — 4 × 200 m on a leg
@@ -272,8 +275,17 @@ export function DailyRecommendationProvider({children}:{children:ReactNode}){
         /* Today's easy run is the distance this day was allotted, at the
            athlete's easy pace — the same number the week's mileage sums. */
         const easyIndex=(week.easyDays||[]).indexOf(dayName);
-        const miles=week.easyRuns?.[easyIndex>=0?easyIndex:0];
-        if(miles)return planSession('Easy','Easy run',`Easy Run · ${miles} mi @ ${week.easyPace}`,`Week ${week.week} easy volume from your program${lowerBody?' — easy only alongside heavy legs':''}.`,{structure:'Steady',activity:'Easy Run',distance:String(miles),distanceUnit:'miles',pace:week.easyPace});
+        const allotted=week.easyRuns?.[easyIndex>=0?easyIndex:0];
+        /* THE WEEK ADDS UP (lib/weekCatchUp): this day's share of the miles
+           still to run, so doing what Today says lands on the week's total. */
+        const weekStartIso=windowStartIso;
+        const todayIndex=Math.max(0,Math.round((new Date(`${generatedBase.date}T12:00:00`).getTime()-new Date(`${weekStartIso}T12:00:00`).getTime())/86400000));
+        const runDay=(name:string)=>name===week.longRunDay&&week.longRunMiles>0||name===week.qualityDay&&Boolean(week.quality)&&!/no goal/i.test(week.quality)||(week.easyDays||[]).includes(name);
+        const runDaysLeft=windowDays.slice(todayIndex).filter(day=>runDay(day.name)).length;
+        const runSoFar=runLines(records).filter(run=>run.date>=weekStartIso&&run.date<generatedBase.date).reduce((sum,run)=>sum+run.miles,0);
+        const miles=allotted?catchUpMiles({allotted,weekMiles:week.mileage,runSoFar,runDaysLeft,longRunMiles:week.longRunMiles}):allotted;
+        const behind=miles&&allotted&&miles>allotted;
+        if(miles)return planSession('Easy','Easy run',`Easy Run · ${miles} mi @ ${week.easyPace}`,`Week ${week.week} easy volume from your program${behind?`, a little longer to keep the week at ${week.mileage} mi`:''}${lowerBody?' — easy only alongside heavy legs':''}.`,{structure:'Steady',activity:'Easy Run',distance:String(miles),distanceUnit:'miles',pace:week.easyPace});
         if(week.easyMinutes>0)return planSession('Easy','Easy run',`Easy Run · ${week.easyMinutes} min @ ${week.easyPace}`,`Week ${week.week} easy volume from your program${lowerBody?' — easy only alongside heavy legs':''}.`,{structure:'Steady',activity:'Easy Run',duration:String(week.easyMinutes),pace:week.easyPace});
       };
       return undefined;

@@ -397,6 +397,8 @@ ONLY DISCUSS GOALS THAT EXIST. 'goals' and 'goalTrajectory' are the complete lis
 
 AVERAGES ARE NOT WEEKS. weeklyRunning is a series, and its last entry is marked 'partial' because the week has not finished. Never average across a part-finished week and present the result as current mileage; compare the last COMPLETE week against the target, and read the direction off the series. runningFacts.trend states the direction in words, oldest week first — quote mileage trends from it, never from memory, and never say a week-by-week number that is not in it.
 
+JUDGE RUNNING VOLUME AGAINST THIS WEEK OF THE PLAN, NOT THE PEAK. When aiProgram has a current week, "enough running" means its mileage for this week, and the athlete is told how this week stands against it (miles run so far vs the week's number, and what Today's run does about the gap). The mileage a race goal needs at its peak is where the plan is HEADED, built up gradually; never call an athlete short because a ramping week is below that peak, and never present the peak as this week's target. An athlete who is doing what Today prescribes is doing the plan: say so plainly.
+
 SOURCE ORDER
 1. Completed same-day training records and exact logged results.
 2. DETERMINISTIC RECOMMENDATION, goalTrajectory, weeklyRunning, bodyWeight, and any verified goal assessment supplied by Forge.
