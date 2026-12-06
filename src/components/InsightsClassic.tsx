@@ -105,7 +105,7 @@ export function InsightsClassic() {
       /* The day's heaviest set; at the same weight, the one with more reps. */
       if (!held || value > held.value || (value === held.value && set.reps > held.reps)) byDay.set(record.date, { value, reps: set.reps });
     }));
-    return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, entry]) => ({ date, value: entry.value, label: prMode === 'top' ? `×${entry.reps}` : undefined }));
+    return [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, entry]) => ({ date, value: entry.value, reps: entry.reps, label: prMode === 'top' ? `×${entry.reps}` : undefined }));
   }, [records, selectedLift, prMode, rangeCutoffIso]);
   /* Old-app parity: the chart is accompanied by the actual numbers — the best
      entry in the window (raw weight ×reps, and its 1RM/calculated value) plus
@@ -240,13 +240,16 @@ export function InsightsClassic() {
       {/* EVERY TOP SET, AS A LIST. The chart shows the shape; this says the
           numbers, newest first, each against the session before it. */}
       {prMode === 'top' && prSeries.length > 0 && (() => {
-        const rows = prSeries.map((point, index) => ({ ...point, change: index ? point.value - prSeries[index - 1].value : null })).reverse();
+        /* SAME WEIGHT, MORE REPS IS PROGRESS. 225×5 then 225×6 read "Same":
+           the change compared weight alone. At the same weight the reps
+           decide it; "Same" only when both match. */
+        const rows = prSeries.map((point, index) => { const before = index ? prSeries[index - 1] : null; const change = before ? point.value - before.value : null; const repChange = before && change === 0 ? point.reps - before.reps : 0; return { ...point, change, repChange }; }).reverse();
         const shown = allSessions ? rows : rows.slice(0, 5);
         return <div className="ic-sessions">
           {shown.map(row => <div key={row.date} className="ic-session">
             <span>{new Date(`${row.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
             <b>{row.value} {unit} {row.label}</b>
-            <small className={row.change === null || row.change === 0 ? '' : row.change > 0 ? 'up' : 'down'}>{row.change === null ? 'First' : row.change === 0 ? 'Same' : `${row.change > 0 ? '+' : '−'}${Math.abs(Math.round(row.change * 10) / 10)}`}</small>
+            <small className={row.change === null ? '' : row.change > 0 || (row.change === 0 && row.repChange > 0) ? 'up' : row.change < 0 || row.repChange < 0 ? 'down' : ''}>{row.change === null ? 'First' : row.change !== 0 ? `${row.change > 0 ? '+' : '−'}${Math.abs(Math.round(row.change * 10) / 10)} lb` : row.repChange ? `${row.repChange > 0 ? '+' : '−'}${Math.abs(row.repChange)} ${Math.abs(row.repChange) === 1 ? 'rep' : 'reps'}` : 'Same'}</small>
           </div>)}
           {rows.length > 5 && <button type="button" className="ic-sessions-more" onClick={() => setAllSessions(value => !value)}>{allSessions ? 'Show less' : `Show all ${rows.length}`}</button>}
         </div>;
