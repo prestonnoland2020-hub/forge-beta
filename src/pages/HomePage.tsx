@@ -98,7 +98,11 @@ export function HomePage() {
      said Complete and the day's lifting could not be started. Only lifting
      (or a workout still open) finishes Today; a day with just cardio shows
      it as done and still offers the lift day underneath. */
-  const liftedToday = Boolean(completedToday && (completedSets.length > 0 || completedBodyweight.length > 0 || resumeUrl));
+  /* ...UNLESS THE RUN WAS THE DAY. A run filed under a running day of the
+     split ("Long Run") is that day done: Today offered the Long Run again
+     right under the 4-mile run logged as it. */
+  const loggedAsRunDay = Boolean(completedToday && (completedToday.cardioSessions || []).length && splitDays.some(day => day.name === completedToday.title && day.type === 'cardio'));
+  const liftedToday = Boolean(completedToday && (completedSets.length > 0 || completedBodyweight.length > 0 || resumeUrl || loggedAsRunDay));
   const cardioOnlyToday = completedToday && !liftedToday ? completedToday : null;
   /* MY PLAN | COACH ME. Which Today she sees; remembered on the device. Someone
      who chose "Coach me" in setup starts on the coach side. */
