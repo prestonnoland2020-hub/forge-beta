@@ -1,6 +1,7 @@
+import { replayTour } from '../components/AppTour';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../features/auth/AuthProvider';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { NotificationSettings } from '../components/NotificationSettings';
 import { BillingSettings } from '../components/BillingSettings';
 import { HelpFaq } from '../components/HelpFaq';
@@ -24,6 +25,7 @@ type View='profile'|'settings'|'coach'|'memory'|'connections'|'billing'|'faq';
 const VIEWS=['profile','settings','coach','memory','connections','billing','faq'] as const;
 const isView=(value:string|null):value is View=>(VIEWS as readonly string[]).includes(String(value));
 export function ProfilePage(){
+  const navigate=useNavigate();
   const {user,signOut}=useAuth();const {setup}=useProfileSetup();const {profile,recovery,health,syncWearableHealth}=useAdaptiveTraining();const {goals}=useGoals();const {records,addRecord,updateRecord}=useWorkoutHistory();const {setTheme,resolved:resolvedTheme}=useAppearance();/* THE VIEW LIVES IN THE URL. The app header names the sub-screen and draws
      its back arrow from `?view=`, so switching views here has to go through
      the address — a local state the header could not see left it saying
@@ -58,6 +60,7 @@ export function ProfilePage(){
     {view==='settings'&&<div className="settings-groups">
       <section aria-labelledby="settings-display"><h3 id="settings-display">Display</h3>
         <div className="simple-settings-list">
+          <button type="button" className="settings-row" onClick={()=>{replayTour();navigate('/');}}><div><strong>Replay the tour</strong><span>The walkthrough of Today, Coach me and the audio workout</span></div><b>›</b></button>
           <div className="settings-row"><div><strong>Appearance</strong><span>Light or dark</span></div>
             <div className="settings-switch" role="radiogroup" aria-label="Appearance">
               {(['light','dark'] as const).map(tone=><button type="button" role="radio" key={tone} aria-checked={resolvedTheme===tone} className={resolvedTheme===tone?'active':''} onClick={()=>setTheme(tone)}>{tone==='light'?'Light':'Dark'}</button>)}
