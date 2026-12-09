@@ -33,6 +33,7 @@ import { primaryMusclesFor } from '../lib/liftAliases';
 import { canonicalLiftKey } from '../lib/liftAliases';
 import { bodyweightRows } from '../lib/guided/bodyweightSets';
 import '../today-picks.css';
+import { AppTour } from '../components/AppTour';
 
 const todayIso = () => {
   const now = new Date();
@@ -114,6 +115,9 @@ export function HomePage() {
      guided workout is Today; My plan is a look, not a setting. */
   const coached = (setup as { trainingMode?: string } | null)?.trainingMode === 'coach';
   const [mode, setMode] = useState<'plan' | 'coach'>(() => { if (coached) return 'coach'; try { const saved = localStorage.getItem(TODAY_MODE_KEY); if (saved === 'plan' || saved === 'coach') return saved; } catch { /* fine */ } return 'plan'; });
+  /* The walkthrough shows the plan card while it points at it (components/AppTour). */
+  const [tourMode, setTourMode] = useState<'plan' | 'coach' | null>(null);
+  const shownMode = tourMode ?? mode;
   const chooseMode = (next: 'plan' | 'coach') => { setMode(next); if (coached) return; try { localStorage.setItem(TODAY_MODE_KEY, next); } catch { /* fine */ } };
   /* TOP SETS ONLY | BUILD MY WORKOUT. The plan side is either just the top
      sets that move the goals, or a whole session written around them. */
@@ -335,6 +339,7 @@ export function HomePage() {
 
   return <div className="forge-feed today">
     <SplitGuidePrompt />
+    <AppTour ready={!loading} onMode={setTourMode} />
     <SplitReadyNote dayName={recommendation.splitDay.name} />
 
     {syncError && <div className="save-confirmation save-warning">Your workout is ready here. Account sync will retry automatically.</div>}
@@ -357,8 +362,8 @@ export function HomePage() {
       <ul className="td-lines">{(cardioOnlyToday.cardioSessions || []).map(session => <li key={session.id}><span>{session.activity}</span><b>{formatCardioSummary(session)}</b></li>)}</ul>
       {!(cardioOnlyToday.cardioSessions || []).length && <p className="td-session-length">{cardioOnlyToday.title}</p>}
     </section>}
-    {!liftedToday && <TodayModeSwitch mode={mode} onChange={chooseMode} coachFirst={coached} />}
-    {!liftedToday && mode === 'coach' && <CoachToday plan={coachPlanWithRun} run={coachRun} context={coachContext} coached={coached} />}
+    {!liftedToday && <TodayModeSwitch mode={shownMode} onChange={chooseMode} coachFirst={coached} />}
+    {!liftedToday && shownMode === 'coach' && <CoachToday plan={coachPlanWithRun} run={coachRun} context={coachContext} coached={coached} />}
 
     {/* IN PROGRESS UNTIL FINISHED. Sets save as they are logged, so a saved
         day is not a finished one: until Finish, the card says so and offers
@@ -378,7 +383,7 @@ export function HomePage() {
       {resumeUrl
         ? <Link className="button wide" to={resumeUrl}>Resume workout <Icon name="arrow" /></Link>
         : <Link className="button secondary wide" to={`/workout?edit=${completedToday.id}`}>Edit workout</Link>}
-    </section> : mode === 'plan' && <section className="td-card">
+    </section> : shownMode === 'plan' && <section className="td-card">
       <p className="tp-ask">What are you training today? <span>Swipe to change</span></p>
       {dayChips}
 
@@ -460,7 +465,7 @@ export function HomePage() {
       {quiet && <p className="td-quiet"><b>{dayType === 'rest' ? 'Rest day' : 'No run needed today'}</b>{dayType === 'rest' ? 'Nothing required. Walk, stretch or log anything you do.' : 'Your running is covered this week.'}</p>}
       {!recommendedSets.length && recommendation.cardio && <ul className="tp-sets">{cardioLine}</ul>}
       {(recommendation.coachNote || recommendation.bodyLogNote) && <p className="td-note">{recommendation.coachNote || recommendation.bodyLogNote}</p>}
-      <Link className="button wide" to={`${startUrl}${extraParam}`} data-vt="">{selectedCount ? 'Start session' : 'Open workout'} <Icon name="arrow" /></Link>
+      <Link className="button wide" to={`${startUrl}${extraParam}`} data-vt="" data-tour="start">{selectedCount ? 'Start session' : 'Open workout'} <Icon name="arrow" /></Link>
     </section>}
     {planStrip}
   </div>;

@@ -34,6 +34,8 @@ export function PartnerDetailPage() {
   const [recent, setRecent] = useState<PartnerDay[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAll, setShowAll] = useState(false);
+  /* HOW FAR BACK. Twelve weeks was fixed; now 4 weeks to a year. */
+  const [weeks, setWeeks] = useState(12);
   const weightUnit = setup?.units === 'Metric' ? 'kg' : 'lb';
 
   useEffect(() => {
@@ -41,13 +43,18 @@ export function PartnerDetailPage() {
     let active = true;
     /* Their recent days and bests load alongside; either failing leaves the
        rest of the screen standing. */
-    void loadPartnerRecent(id, WEEKS * 7).then(days => { if (active) setRecent(days); }).catch(() => undefined);
     void loadPartners()
       .then(partners => { if (active) setPartner(partners.find(item => item.friendId === id) || null); })
       .catch(() => undefined)
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [user, id]);
+  useEffect(() => {
+    if (isDemoMode || !user || !id) return;
+    let active = true;
+    void loadPartnerRecent(id, weeks * 7).then(days => { if (active) setRecent(days); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [user, id, weeks]);
 
   const theirName = (partner?.displayName || 'Partner').split(' ')[0];
   /* WHAT THEY ACTUALLY DID, AS TWO LINES. The feed already carries their top
@@ -66,11 +73,11 @@ export function PartnerDetailPage() {
   const mine = useMemo(() => growthByWeek(
     records.flatMap(record => (record.topSets || []).filter(set => set.completed !== false && set.lift).map(set => ({ date: record.date, lift: set.lift!, weight: Number(set.weight) || 0, reps: Number(set.reps) || 0 }))),
     records.flatMap(record => (record.cardioSessions || []).map(session => ({ date: record.date, miles: cardioMiles(session) }))),
-    todayIso, WEEKS), [records, todayIso]);
+    todayIso, weeks), [records, todayIso, weeks]);
   const theirs = useMemo(() => growthByWeek(
     recent.flatMap(day => day.lifts.map(lift => ({ date: day.date, lift: lift.name, weight: lift.weight, reps: lift.reps }))),
     recent.flatMap(day => day.cardio.map(session => ({ date: day.date, miles: milesFromSummary(session.name, session.summary) }))),
-    todayIso, WEEKS), [recent, todayIso]);
+    todayIso, weeks), [recent, todayIso, weeks]);
 
   if (loading) return <div className="stack-xl"><section className="card"><p>Loading…</p></section></div>;
   if (!partner) return <div className="stack-xl"><section className="card"><p>This partner is no longer on your list.</p></section></div>;
@@ -105,10 +112,13 @@ export function PartnerDetailPage() {
     </section>
 
     {/* TWO CHARTS, NOT FOUR CARDS. What a partner wants to know: is each of
-        us getting stronger, and how much is each of us running — 12 weeks,
+        us getting stronger, and how much is each of us running — over the range picked,
         you against them. Their day-by-day log stays one tap away. */}
-    <GrowthChart title="Gym growth" unit="%" mine={mine} theirs={theirs} theirName={theirName} />
-    <MilesChart mine={mine} theirs={theirs} theirName={theirName} />
+    <div className="ic-range partner-range" role="radiogroup" aria-label="Time range">
+      {RANGES.map(([label, value]) => <button type="button" role="radio" key={value} aria-checked={weeks === value} className={weeks === value ? 'active' : ''} onClick={() => setWeeks(value)}>{label}</button>)}
+    </div>
+    <GrowthChart title="Gym growth" unit="%" mine={mine} theirs={theirs} theirName={theirName} span={spanLabel(weeks)} />
+    <MilesChart mine={mine} theirs={theirs} theirName={theirName} span={spanLabel(weeks)} />
 
     {recent.length > 0 && <section className="card partner-recent">
       <button type="button" className="partner-recent-toggle" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>
@@ -125,11 +135,12 @@ export function PartnerDetailPage() {
   </div>;
 }
 
-const WEEKS = 12;
+const RANGES: Array<[string, number]> = [['4W', 4], ['12W', 12], ['6M', 26], ['1Y', 52]];
+const spanLabel = (weeks: number) => weeks === 26 ? '6 months' : weeks === 52 ? '1 year' : `${weeks} weeks`;
 const W = 320, H = 120, PAD = 8;
 
 /* Strength growth as two lines from zero: you in the accent, them in grey. */
-function GrowthChart({ title, unit, mine, theirs, theirName }: { title: string; unit: string; mine: GrowthWeek[]; theirs: GrowthWeek[]; theirName: string }) {
+function GrowthChart({ title, unit, mine, theirs, theirName, span }: { title: string; unit: string; mine: GrowthWeek[]; theirs: GrowthWeek[]; theirName: string; span: string }) {
   const lastOf = (weeks: GrowthWeek[]) => [...weeks].reverse().find(week => week.strength !== null)?.strength ?? null;
   const a = lastOf(mine), b = lastOf(theirs);
   const values = [...mine, ...theirs].map(week => week.strength).filter((v): v is number => v !== null);
@@ -137,9 +148,10 @@ function GrowthChart({ title, unit, mine, theirs, theirName }: { title: string; 
   const x = (i: number) => PAD + (i * (W - PAD * 2)) / (mine.length - 1);
   const y = (v: number) => H - PAD - ((v - bottom) / (top - bottom || 1)) * (H - PAD * 2);
   const path = (weeks: GrowthWeek[]) => weeks.map((week, i) => week.strength === null ? '' : `${x(i)},${y(week.strength)}`).filter(Boolean).join(' ');
-  const fmt = (v: number | null) => v === null ? '—' : `${v > 0 ? '+' : ''}${v}${unit}`;
+  /* One decimal, so +0.7% does not read as "0%" (flat or no data). */
+  const fmt = (v: number | null) => v === null ? '—' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}${unit}`;
   return <section className="card partner-chart">
-    <header><h3>{title}</h3><small>Strength vs your own start · {WEEKS} weeks</small></header>
+    <header><h3>{title}</h3><small>Strength vs your own start · {span}</small></header>
     <div className="partner-chart-legend"><span className="me"><b>{fmt(a)}</b> You</span><span className="them"><b>{fmt(b)}</b> {theirName}</span></div>
     {values.length ? <svg viewBox={`0 0 ${W} ${H}`} className="partner-chart-svg" role="img" aria-label={`Strength growth: you ${fmt(a)}, ${theirName} ${fmt(b)}`}>
       <line x1={PAD} x2={W - PAD} y1={y(0)} y2={y(0)} className="zero" />
@@ -150,15 +162,19 @@ function GrowthChart({ title, unit, mine, theirs, theirName }: { title: string; 
 }
 
 /* Weekly miles as paired bars: you, then them, each week. */
-function MilesChart({ mine, theirs, theirName }: { mine: GrowthWeek[]; theirs: GrowthWeek[]; theirName: string }) {
+function MilesChart({ mine: mineWeeks, theirs: theirWeeks, theirName, span }: { mine: GrowthWeek[]; theirs: GrowthWeek[]; theirName: string; span: string }) {
   const total = (weeks: GrowthWeek[]) => Math.round(weeks.reduce((sum, week) => sum + week.miles, 0));
+  /* Past 12 weeks the bars are grouped (2 or 4 weeks each) so they stay wide enough to read. */
+  const group = mineWeeks.length > 13 ? Math.ceil(mineWeeks.length / 13) : 1;
+  const bucket = (weeks: GrowthWeek[]) => group === 1 ? weeks : Array.from({ length: Math.ceil(weeks.length / group) }, (_, i) => { const part = weeks.slice(i * group, i * group + group); return { start: part[0].start, strength: null, miles: part.reduce((sum, week) => sum + week.miles, 0) }; });
+  const mine = bucket(mineWeeks), theirs = bucket(theirWeeks);
   const top = Math.max(1, ...mine.map(w => w.miles), ...theirs.map(w => w.miles));
   const slot = (W - PAD * 2) / mine.length, bar = Math.max(3, slot / 2 - 2);
   const h = (v: number) => (v / top) * (H - PAD * 2);
   return <section className="card partner-chart">
-    <header><h3>Running</h3><small>Miles a week · {WEEKS} weeks</small></header>
+    <header><h3>Running</h3><small>{group === 1 ? 'Miles a week' : `Miles per ${group} weeks`} · {span}</small></header>
     <div className="partner-chart-legend"><span className="me"><b>{total(mine)} mi</b> You</span><span className="them"><b>{total(theirs)} mi</b> {theirName}</span></div>
-    <svg viewBox={`0 0 ${W} ${H}`} className="partner-chart-svg" role="img" aria-label={`Miles over ${WEEKS} weeks: you ${total(mine)}, ${theirName} ${total(theirs)}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} className="partner-chart-svg" role="img" aria-label={`Miles over ${span}: you ${total(mine)}, ${theirName} ${total(theirs)}`}>
       {mine.map((week, i) => <g key={week.start}>
         <rect x={PAD + i * slot} y={H - PAD - h(week.miles)} width={bar} height={h(week.miles)} rx="2" className="me" />
         <rect x={PAD + i * slot + bar + 2} y={H - PAD - h(theirs[i]?.miles || 0)} width={bar} height={h(theirs[i]?.miles || 0)} rx="2" className="them" />

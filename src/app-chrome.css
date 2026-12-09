@@ -66,7 +66,7 @@
      Goals the bar stayed live over its Cancel and Continue — tap Plan and the
      half-made goal was gone. Every sheet in the app is an aria-modal dialog,
      so the bar steps aside for all of them, whatever number they carry. */
-  html.keyboard-open .tab-bar, .tab-bar.away, body:has([role="dialog"][aria-modal="true"]) .tab-bar {
+  html.keyboard-open .tab-bar, .tab-bar.away, body:has([role="dialog"][aria-modal="true"]:not(.tour)) .tab-bar {
     transform: translateY(calc(100% + 40px)); opacity: 0; pointer-events: none;
   }
   /* THE PILL SITS ON ITS TAB. It was laid out on a 6px inset while the tabs

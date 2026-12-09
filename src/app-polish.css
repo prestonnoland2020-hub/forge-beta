@@ -662,3 +662,19 @@ svg.icon { display: inline-block; flex: none; vertical-align: -0.18em; }
 /* The "Today 265 lb × 2 reps" line wraps instead of being cut off with "…". */
 .top-set-row-name { grid-template-columns: minmax(0, 1fr); }
 .top-set-row-name small { white-space: normal; overflow-wrap: anywhere; }
+/* THE WALKTHROUGH (components/AppTour). Frosted glass around one lit part. */
+.tour { position: fixed; inset: 0; z-index: 2000; }
+.tour-glass { position: fixed; background: rgba(8, 9, 12, .55); -webkit-backdrop-filter: blur(6px) saturate(.9); backdrop-filter: blur(6px) saturate(.9); transition: all .3s ease; }
+.tour-ring { position: fixed; border-radius: 18px; box-shadow: 0 0 0 2px var(--lime, #d8f542); pointer-events: none; transition: all .3s ease; }
+.tour-card { position: fixed; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; background: #f4f4f1; color: #16171b; border-radius: 18px; padding: 16px 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); animation: tour-in .25s ease; }
+.tour-card h2 { margin: 2px 0 6px; font-size: 18px; color: #16171b; }
+.tour-card p { margin: 0; font-size: 15px; line-height: 1.45; color: #2c2c2a; }
+.tour-card .tour-count { font-size: 12px; color: #6b6b66; letter-spacing: .02em; }
+.tour-card ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.tour-card li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.tour-card li b { font-weight: 600; color: #16171b; } .tour-card li span { color: #5f5e5a; text-align: right; }
+.tour-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.tour-dots { display: flex; gap: 4px; margin-right: auto; } .tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: #c9c9c4; transition: width .2s; } .tour-dots i.on { width: 16px; background: #16171b; }
+.tour-skip { background: none; border: 0; color: #5f5e5a; font-size: 15px; padding: 8px 4px; }
+.tour-next { background: var(--lime, #d8f542); color: #16171b; border: 0; border-radius: 20px; padding: 9px 20px; font-size: 15px; font-weight: 600; }
+@keyframes tour-in { from { opacity: 0; } to { opacity: 1; } }

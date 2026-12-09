@@ -79,3 +79,4 @@
 .partner-chart-svg rect.me { fill: var(--accent); }
 .partner-chart-svg rect.them { fill: var(--ink-3, #8a8f98); opacity: .7; }
 .partner-recent-toggle { width: 100%; background: none; border: 0; padding: 4px 0; text-align: left; font-size: 15px; font-weight: 700; color: var(--accent-text, var(--accent)); }
+/* Time range for the partner charts: the Progress page's own control (.ic-range). */
