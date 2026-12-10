@@ -34,6 +34,7 @@ import { canonicalLiftKey } from '../lib/liftAliases';
 import { bodyweightRows } from '../lib/guided/bodyweightSets';
 import '../today-picks.css';
 import { AppTour } from '../components/AppTour';
+const TOUR_ON = false;
 
 const todayIso = () => {
   const now = new Date();
@@ -339,7 +340,8 @@ export function HomePage() {
 
   return <div className="forge-feed today">
     <SplitGuidePrompt />
-    <AppTour ready={!loading} onMode={setTourMode} />
+    {/* Off while it is rebuilt (Dec 10): it blurred the page and moved Today around. */}
+    {TOUR_ON && <AppTour ready={!loading} onMode={setTourMode} />}
     <SplitReadyNote dayName={recommendation.splitDay.name} />
 
     {syncError && <div className="save-confirmation save-warning">Your workout is ready here. Account sync will retry automatically.</div>}
