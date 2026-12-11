@@ -13,7 +13,8 @@ import { Overlay } from './Overlay';
      lit part with an arrow.
    Once per account (forge-* key, travels with the backup); Skip on every
    step; Profile → Settings → Replay the tour. */
-export const TOUR_KEY = 'forge-tour-v1';
+/* v2: everyone who saw (or skipped) the first, confusing tour sees the new one once. */
+export const TOUR_KEY = 'forge-tour-v2';
 
 type Step = { target?: string; where: string; title: string; body: string; lines?: Array<[string, string]> };
 

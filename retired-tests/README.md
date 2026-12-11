@@ -35,7 +35,7 @@ What covers this now: `layoutcheck.mjs` (every main screen fits a 375 and 390 ph
 | syncedlift.mjs | FAIL | FAIL  a lift among the runs is asked for its split day   → SYNCED FROM STRAVA \| LOG THIS WORKOUT \| Friday, |
 | topsetsheet.mjs | FAIL | FAIL  the calculated max is shown before saving   →  |
 | appshot.mjs | ERROR | TypeError: Cannot read properties of null (reading 'screenshot') |
-| contrastcheck.mjs | ERROR | exit 1 |
+| contrastcheck.mjs | fixed Dec 11, not in the default run (7 min) | It now reads oklch and color-mix colours by painting them; run it by hand against a preview build on port 4193 (demo mode) before a launch. Last run: 240 page loads, after darkening the split Delete button, the only flag left is a see-through day badge it cannot judge (checked by eye: readable). |
 | dialaxis.mjs | ERROR | page.evaluate: TypeError: Cannot read properties of undefined (reading 'querySelectorAll') |
 | muscletruth.mjs | ERROR | name: 'TimeoutError' |
 | plancontrast.mjs | ERROR | exit 1 |

@@ -31,6 +31,8 @@ export async function onboard(page, { base = 'http://localhost:4191', name = 'Da
   for (const box of await page.locator('input[type=checkbox]').all()) if (await box.isVisible()) await box.check();
   await tap(page, 'Continue');
   await page.fill('input[aria-label="Your name"]', name);
+  /* Sign-up asks for a birthday (adults only). */
+  if (await page.$('input[aria-label="Birthday"]')) await page.fill('input[aria-label="Birthday"]', '1994-05-12');
   await tap(page, 'Continue');
   const picks = wants || (focus === 'Both' ? ['Get stronger', 'Run faster'] : [focus]);
   for (const label of picks) await tap(page, label);

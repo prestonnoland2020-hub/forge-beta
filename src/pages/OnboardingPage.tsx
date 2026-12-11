@@ -501,6 +501,8 @@ function OnboardingForm() {
 
   const submitName = () => {
     if (!data.displayName.trim()) return fail('Enter your name.');
+    if (tooYoung) return fail('Forge is for adults 18 and over.');
+    if (!ageReady) return fail('Enter your birthday.');
     go(1);
   };
   const submitTarget = () => {
@@ -611,7 +613,14 @@ function OnboardingForm() {
   const chip = (key: string, label: string, active: boolean, onClick: () => void) =>
     <button type="button" key={key} className={active ? 'active' : ''} aria-pressed={active} onClick={onClick}>{active && <span className="ob-chip-check">{check}</span>}{label}</button>;
 
-  const nameReady = Boolean(data.displayName.trim());
+  /* ADULTS ONLY (launch audit, Dec 11). The privacy policy says Forge is for
+     18 and over; sign-up now asks for a birthday and stops anyone younger.
+     Someone already set up and editing is not asked again. */
+  const age = (() => { if (!data.birthDate) return null; const born = new Date(`${data.birthDate}T12:00:00`); if (Number.isNaN(born.getTime())) return null; const now = new Date(); let years = now.getFullYear() - born.getFullYear(); if (now.getMonth() < born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())) years -= 1; return years; })();
+  const ageNeeded = !isEditing;
+  const tooYoung = ageNeeded && age !== null && age < 18;
+  const ageReady = !ageNeeded || (age !== null && age >= 18 && age <= 110);
+  const nameReady = Boolean(data.displayName.trim()) && ageReady;
   const targetReady = Boolean(goalTarget.trim()) && (goalExercise !== 'HYROX' || Boolean(division));
   const safetyNeeded = !isEditing && (!data.acceptedSafety || !agreedTerms || !healthConsent);
   const missingAgreements = isEditing ? 0 : [agreedTerms, healthConsent, data.acceptedSafety].filter(value => !value).length;
@@ -672,7 +681,9 @@ function OnboardingForm() {
           <h1>What should we call you?</h1>
           <form id={STEP_FORM} className="ob-form" onSubmit={event => { event.preventDefault(); submitName(); }}>
             <input className="ob-input" autoFocus autoComplete="given-name" autoCapitalize="words" enterKeyHint="next" value={data.displayName} onChange={event => set('displayName', event.target.value)} placeholder="First name" aria-label="Your name" />
+            {ageNeeded && <label className="ob-birthday"><span>Birthday</span><input className="ob-input" type="date" autoComplete="bday" max={new Date().toISOString().slice(0, 10)} value={data.birthDate} onChange={event => set('birthDate', event.target.value)} aria-label="Birthday" /></label>}
           </form>
+          {tooYoung && <p className="ob-age-stop" role="alert">Forge is for adults 18 and over, so we can’t set up an account for you yet.</p>}
           {/* Optional. It tailors example numbers, the HYROX division and how the coach talks about women's health. */}
           <h2 className="ob-group">You are</h2>
           <div className="ob-chips" role="radiogroup" aria-label="Sex">
