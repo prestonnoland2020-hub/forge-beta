@@ -668,7 +668,7 @@ svg.icon { display: inline-block; flex: none; vertical-align: -0.18em; }
 .tour { position: fixed; inset: 0; z-index: 2000; }
 .tour-dim { position: fixed; background: rgba(6, 7, 10, .52); transition: all .25s ease; }
 .tour-ring { position: fixed; border-radius: 16px; box-shadow: 0 0 0 2.5px #d8f542; pointer-events: none; transition: all .25s ease; }
-.tour-card, .page-tip { position: fixed; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; background: #f4f4f1; color: #16171b; border-radius: 18px; padding: 14px 16px; box-shadow: 0 10px 34px rgba(0, 0, 0, .35); animation: tour-in .2s ease; z-index: 2001; }
+.tour-card, .page-tip { --arrow-x: 40px; position: fixed; left: 16px; right: 16px; max-width: 420px; margin: 0 auto; background: #f4f4f1; color: #16171b; border-radius: 18px; padding: 14px 16px; box-shadow: 0 10px 34px rgba(0, 0, 0, .35); animation: tour-in .2s ease; z-index: 2001; }
 .tour-card.arrow-up::before, .page-tip.arrow-up::before, .tour-card.arrow-down::after, .page-tip.arrow-down::after { content: ''; position: absolute; width: 0; height: 0; border: 10px solid transparent; }
 .tour-card.arrow-up::before, .page-tip.arrow-up::before { content: ''; position: absolute; top: -18px; left: calc(var(--arrow-x) - 16px + 6px); border-bottom-color: #f4f4f1; }
 .tour-card.arrow-down::after, .page-tip.arrow-down::after { content: ''; position: absolute; bottom: -18px; left: calc(var(--arrow-x) - 16px + 6px); border-top-color: #f4f4f1; }
