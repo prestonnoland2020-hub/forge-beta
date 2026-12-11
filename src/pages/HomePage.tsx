@@ -34,7 +34,6 @@ import { canonicalLiftKey } from '../lib/liftAliases';
 import { bodyweightRows } from '../lib/guided/bodyweightSets';
 import '../today-picks.css';
 import { AppTour } from '../components/AppTour';
-const TOUR_ON = false;
 
 const todayIso = () => {
   const now = new Date();
@@ -116,9 +115,7 @@ export function HomePage() {
      guided workout is Today; My plan is a look, not a setting. */
   const coached = (setup as { trainingMode?: string } | null)?.trainingMode === 'coach';
   const [mode, setMode] = useState<'plan' | 'coach'>(() => { if (coached) return 'coach'; try { const saved = localStorage.getItem(TODAY_MODE_KEY); if (saved === 'plan' || saved === 'coach') return saved; } catch { /* fine */ } return 'plan'; });
-  /* The walkthrough shows the plan card while it points at it (components/AppTour). */
-  const [tourMode, setTourMode] = useState<'plan' | 'coach' | null>(null);
-  const shownMode = tourMode ?? mode;
+  const shownMode = mode;
   const chooseMode = (next: 'plan' | 'coach') => { setMode(next); if (coached) return; try { localStorage.setItem(TODAY_MODE_KEY, next); } catch { /* fine */ } };
   /* TOP SETS ONLY | BUILD MY WORKOUT. The plan side is either just the top
      sets that move the goals, or a whole session written around them. */
@@ -340,8 +337,7 @@ export function HomePage() {
 
   return <div className="forge-feed today">
     <SplitGuidePrompt />
-    {/* Off while it is rebuilt (Dec 10): it blurred the page and moved Today around. */}
-    {TOUR_ON && <AppTour ready={!loading} onMode={setTourMode} />}
+    <AppTour ready={!loading} />
     <SplitReadyNote dayName={recommendation.splitDay.name} />
 
     {syncError && <div className="save-confirmation save-warning">Your workout is ready here. Account sync will retry automatically.</div>}

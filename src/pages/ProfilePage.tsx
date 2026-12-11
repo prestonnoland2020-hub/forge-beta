@@ -1,4 +1,5 @@
 import { replayTour } from '../components/AppTour';
+import { resetTips } from '../components/PageTip';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../features/auth/AuthProvider';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -60,7 +61,7 @@ export function ProfilePage(){
     {view==='settings'&&<div className="settings-groups">
       <section aria-labelledby="settings-display"><h3 id="settings-display">Display</h3>
         <div className="simple-settings-list">
-          <button type="button" className="settings-row" onClick={()=>{replayTour();navigate('/');}}><div><strong>Replay the tour</strong><span>The walkthrough of Today, Coach me and the audio workout</span></div><b>›</b></button>
+          <button type="button" className="settings-row" onClick={()=>{replayTour();resetTips();navigate('/');}}><div><strong>Replay the tour</strong><span>The walkthrough of Today and the tip on each page</span></div><b>›</b></button>
           <div className="settings-row"><div><strong>Appearance</strong><span>Light or dark</span></div>
             <div className="settings-switch" role="radiogroup" aria-label="Appearance">
               {(['light','dark'] as const).map(tone=><button type="button" role="radio" key={tone} aria-checked={resolvedTheme===tone} className={resolvedTheme===tone?'active':''} onClick={()=>setTheme(tone)}>{tone==='light'?'Light':'Dark'}</button>)}

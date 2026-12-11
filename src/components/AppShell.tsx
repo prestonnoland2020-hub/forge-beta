@@ -30,6 +30,7 @@ import { getGarminConnection, syncGarmin } from '../features/training/garminConn
 import { tap, tick } from '../lib/haptics';
 import { Icon } from './Icon';
 import { UpgradeSheet } from './UpgradeSheet';
+import { PageTip } from './PageTip';
 
 /* One flat nav. The old "Manage" drawer hid Goals behind two taps and held a
    standalone exercise library that duplicated what the Log screen already does;
@@ -444,6 +445,7 @@ export function AppShell({ coach }: { coach?: ReactNode }) {
       {/* A NEW DAY OPENS THE SCREEN FRESH, so nothing keeps yesterday's
           date in its state. Not mid-workout: the logger holds unsaved sets. */}
       <main className={`page screen-${motion.current}`} key={location.pathname === '/workout' ? screenKey : `${screenKey}#${today}`}><Outlet /></main>
+      <PageTip />
     </div>
     <nav className={`tab-bar${hideTabs ? ' away' : ''}${scrubbing ? ' scrubbing' : ''}`} aria-label="Tabs" style={{ '--tab-index': Math.max(0, activeTab) } as CSSProperties}
       onTouchStart={event => { const point = event.touches[0]; scrub.current = point ? { x: point.clientX, y: point.clientY, index: activeTab, active: false, moved: false } : null; }}
