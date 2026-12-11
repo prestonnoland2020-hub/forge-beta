@@ -648,7 +648,7 @@ svg.icon { display: inline-block; flex: none; vertical-align: -0.18em; }
    behind it; the row keeps its own look (.ss-day > button above). */
 .ss-day { position: relative; border-radius: 14px; overflow: hidden; }
 .ss-day > button.ss-day-row { position: relative; z-index: 1; transition: transform .22s cubic-bezier(.2, .8, .2, 1); touch-action: pan-y; }
-.ss-day > button.ss-day-delete { position: absolute; inset: 0 0 0 auto; z-index: 0; width: 92px; min-height: 0; display: grid; place-items: center; grid-template-columns: none; padding: 0; border: 0; border-radius: 0 14px 14px 0; background: var(--danger, #d64545); color: #fff; font-weight: 800; font-size: 15px; text-align: center; }
+.ss-day > button.ss-day-delete { position: absolute; inset: 0 0 0 auto; z-index: 0; width: 92px; min-height: 0; display: grid; place-items: center; grid-template-columns: none; padding: 0; border: 0; border-radius: 0 14px 14px 0; background: #c43838; color: #fff; font-weight: 800; font-size: 15px; text-align: center; }
 .ss-swipe-hint { margin: -2px 2px 0; font-size: 13px; color: var(--ink-3, var(--muted)); }
 
 /* THE WAY INTO THE SPLIT GUIDE. */

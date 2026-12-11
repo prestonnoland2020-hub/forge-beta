@@ -264,3 +264,6 @@ textarea.ob-input{min-height:96px;resize:vertical}
 .ob-summary span{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text)}
 .ob-summary strong{font-size:18px;font-weight:800;color:var(--text)}
 .ob-summary small{color:var(--muted);font-weight:600}
+/* Birthday on the name step (adults only). */
+.ob-birthday { display: grid; gap: 6px; margin-top: 14px; font-size: 14px; color: var(--ink-2); }
+.ob-age-stop { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in oklch, var(--bad, #e5484d) 14%, transparent); color: var(--ink); font-size: 15px; }

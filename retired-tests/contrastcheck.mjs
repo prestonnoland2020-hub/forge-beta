@@ -28,11 +28,20 @@ const AUDIT = `(() => {
   /* Chrome serialises color-mix() as \`color(srgb 0.94 0.95 0.95 / 1)\` — 0-1
      floats, not 0-255 channels. Reading those as bytes turns a near-white
      surface into near-black and invents failures that are not there. */
+  /* Any CSS colour (oklch, color-mix, color()) is turned into sRGB by letting
+     the browser paint it into a 1×1 canvas — reading the numbers out of the
+     string misread oklch and reported readable text as invisible. */
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+  const cache = new Map();
   const parse = s => {
-    const n = (s.match(/[\\d.]+/g) || []).map(Number);
-    if (!n.length) return [];
-    if (/^color\\(/.test(s)) return [n[0]*255, n[1]*255, n[2]*255, n[3] ?? 1];
-    return n;
+    if (!s || s === 'transparent' || /rgba\\(0, 0, 0, 0\\)/.test(s)) return [];
+    if (cache.has(s)) return cache.get(s);
+    const alphaMatch = s.match(/\\/\\s*([\\d.]+)(%?)\\s*\\)$/) || s.match(/^rgba\\([^)]*,\\s*([\\d.]+)\\)$/);
+    const alpha = alphaMatch ? Number(alphaMatch[1]) / (alphaMatch[2] === '%' ? 100 : 1) : 1;
+    cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = s; cx.globalAlpha = 1; cx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = cx.getImageData(0, 0, 1, 1).data;
+    const out = a === 0 ? [] : [r * 255 / a, g * 255 / a, b * 255 / a, alpha];
+    cache.set(s, out); return out;
   };
   const L = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
   const over = (fg, bg) => { const a = fg[3] ?? 1; return [0,1,2].map(i => fg[i] * a + bg[i] * (1 - a)); };
