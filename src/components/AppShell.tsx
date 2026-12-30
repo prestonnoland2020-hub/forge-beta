@@ -1,3 +1,5 @@
+import { EdgeGlow, Odometer } from './MotionBits';
+import { reducedMotion } from '../lib/fx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useToday } from '../lib/dayClock';
 import { MileageStartupCheck } from './MileageGate';
@@ -379,6 +381,13 @@ export function AppShell({ coach }: { coach?: ReactNode }) {
   }, [user, historyLoading, stravaRecords]);
 
   const [coachNamed, setCoachNamed] = useState(() => { try { return localStorage.getItem('forge-coach-opened') !== '1'; } catch { return true; } });
+  /* GENIE: as the coach chat closes it is drawn down into the coach button. */
+  const [coachGenie, setCoachGenie] = useState(false);
+  const coachWasOpen = useRef(false);
+  useEffect(() => {
+    if (coachWasOpen.current && !coachOpen && !reducedMotion()) { setCoachGenie(true); const timer = window.setTimeout(() => setCoachGenie(false), 520); coachWasOpen.current = false; return () => clearTimeout(timer); }
+    coachWasOpen.current = coachOpen;
+  }, [coachOpen]);
   const markCoachSeen = () => { setCoachNamed(false); try { localStorage.setItem('forge-coach-opened', '1'); } catch { /* per-device */ } };
   useEffect(() => {
     const open = () => { setCoachOpen(true); setCoachNamed(false); };
@@ -420,7 +429,7 @@ export function AppShell({ coach }: { coach?: ReactNode }) {
         </div>
         <div className="top-actions">
           {!isDemoMode && (historyLoading || syncing) && <span className="data-sync-state">{historyLoading ? 'Loading data…' : 'Saving…'}</span>}
-          {hasRecoveryData && <NavLink className="top-readiness" to="/profile?view=connections"><span>{recovery.readiness}</span><small>Ready</small></NavLink>}
+          {hasRecoveryData && <NavLink className="top-readiness" to="/profile?view=connections"><span><Odometer value={recovery.readiness} /></span><small>Ready</small></NavLink>}
           <NavLink className="top-insights labeled" to="/insights" aria-label="Progress"><NavGlyph name="chart"/><span>Progress</span></NavLink>
           {location.pathname !== '/workout' && <NavLink className="top-log labeled" to="/workout" aria-label="Log a workout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><span>Log</span></NavLink>}
           {/* Settings has one door, the first row of Profile. A gear on every
@@ -497,6 +506,7 @@ export function AppShell({ coach }: { coach?: ReactNode }) {
         deserves a clear head. The body goes first. */}
     {/* The effort question goes first: the mileage gate and the check-in are
         both computed from the evidence it is asking about. */}
+    <EdgeGlow />
     <EffortCheck />
     <CoachCheckIn />
     <GarminConnectPrompt />
@@ -509,7 +519,7 @@ export function AppShell({ coach }: { coach?: ReactNode }) {
         closes it — on a phone always, on a desktop when expanded. */}
     {coachOpen && <button className={coachExpanded ? 'coach-bubble-backdrop expanded' : 'coach-bubble-backdrop'} type="button" aria-label="Close Forge coach" onClick={() => { if (coachExpanded) setCoachExpanded(false); else setCoachOpen(false); }} />}
     <div className={`${coachExpanded ? 'coach-bubble-shell expanded' : 'coach-bubble-shell'}${location.pathname === '/coach' || location.pathname === '/workout' ? ' coach-bubble-hidden' : ''}`}>
-      <section className={coachOpen ? 'coach-bubble-panel open' : 'coach-bubble-panel'} aria-hidden={!coachOpen} aria-label="Forge AI coach">
+      <section className={coachOpen ? 'coach-bubble-panel open' : coachGenie ? 'coach-bubble-panel genie' : 'coach-bubble-panel'} aria-hidden={!coachOpen} aria-label="Forge AI coach">
         <header><div><span>AI coach</span><strong>Ask Forge</strong></div><div className="coach-window-actions"><button type="button" onClick={() => setCoachExpanded(value => !value)} aria-label={coachExpanded ? 'Restore Forge coach' : 'Expand Forge coach'} title={coachExpanded ? 'Restore' : 'Expand'}>{coachExpanded ? <Icon name="collapse"/> : <Icon name="expand"/>}</button><button type="button" onClick={() => { setCoachOpen(false); setCoachExpanded(false); }} aria-label="Close Forge coach">×</button></div></header>
         <div className="coach-bubble-content">{coach}</div>
       </section>

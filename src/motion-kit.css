@@ -1,0 +1,98 @@
+/* MOTION KIT (Dec 29): ten small effects, each with one job and one place.
+   lib/fx.ts and components/MotionBits.tsx drive the ones that need code.
+   Everything here stops under Reduce Motion (bottom of the file). */
+
+/* 1. EDGE GLOW — the screen edges glow like Siri while the coach thinks. */
+.fx-edge-glow { position: fixed; inset: 0; z-index: 2400; pointer-events: none; opacity: 0; transition: opacity .35s ease; }
+.fx-edge-glow::before { content: ''; position: absolute; inset: 0; padding: 7px; border-radius: 46px;
+  background: conic-gradient(from 0deg, #d8f542, #7f77dd, #5dcaa5, #ef9f27, #d8f542);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  filter: blur(9px); }
+.fx-edge-glow.on { opacity: 1; }
+.fx-edge-glow.on::before { animation: fx-glow 2.2s linear infinite; }
+@keyframes fx-glow { 0% { filter: blur(9px) hue-rotate(0deg); opacity: .85; } 50% { opacity: 1; } 100% { filter: blur(9px) hue-rotate(360deg); opacity: .85; } }
+
+/* 2. ARC PATHS — the dot lib/fx.ts arcTo() throws. */
+.fx-arc-dot { position: fixed; z-index: 2500; width: 14px; height: 14px; border-radius: 50%; background: #d8f542; box-shadow: 0 0 12px rgb(216 245 66 / .7); pointer-events: none; }
+
+/* 3. SQUASH AND STRETCH — main buttons flatten under the finger and spring back. */
+.button, .coach-bubble-toggle, .top-log, .tour-next, .ps-invite {
+  transition: scale .45s cubic-bezier(.34, 1.9, .5, 1), background-color .2s, color .2s, box-shadow .2s, opacity .2s; }
+.button:active:not(:disabled), .coach-bubble-toggle:active, .top-log:active, .tour-next:active, .ps-invite:active {
+  scale: 1.06 .9; transition-duration: .09s; }
+
+/* 4. TEXT MORPH — MorphText: shared letters slide, new ones fade in. */
+.fx-morph { display: inline; }
+.fx-morph > span { display: inline; }
+.fx-morph .fx-slide, .fx-morph .fx-in { display: inline-block; }
+.fx-morph .fx-slide { animation: fx-slide .42s cubic-bezier(.2, .8, .2, 1) both; }
+.fx-morph .fx-in { animation: fx-in .36s ease-out both; }
+@keyframes fx-slide { from { transform: translateX(var(--from, 0)); } }
+@keyframes fx-in { from { opacity: 0; transform: translateY(.35em); filter: blur(3px); } }
+
+/* 5. STAGGERED BUTTONS — choices fan out one after another. */
+.coach-checkin-options > button, .ct-times > button { animation: fx-fan .4s cubic-bezier(.2, .9, .3, 1.2) both; }
+.coach-checkin-options > button:nth-child(2), .ct-times > button:nth-child(2) { animation-delay: .06s; }
+.coach-checkin-options > button:nth-child(3), .ct-times > button:nth-child(3) { animation-delay: .12s; }
+.coach-checkin-options > button:nth-child(4), .ct-times > button:nth-child(4) { animation-delay: .18s; }
+.coach-checkin-options > button:nth-child(5), .ct-times > button:nth-child(5) { animation-delay: .24s; }
+.coach-checkin-options > button:nth-child(6), .ct-times > button:nth-child(6) { animation-delay: .3s; }
+@keyframes fx-fan { from { opacity: 0; transform: translateY(10px) scale(.92); } }
+
+/* 6. GENIE — the coach chat is sucked down into the coach button as it closes. */
+.coach-bubble-shell:not(.expanded) .coach-bubble-panel.genie { visibility: visible; transform: none; transition: none;
+  transform-origin: calc(100% - 44px) 100%; animation: fx-genie .5s cubic-bezier(.55, 0, .75, .3) forwards; }
+@keyframes fx-genie {
+  0% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; opacity: 1; }
+  45% { clip-path: polygon(0 0, 100% 0, 96% 100%, 70% 100%); transform: translate(6%, 8%) scale(.9, .8); opacity: 1; }
+  100% { clip-path: polygon(78% 0, 92% 0, 93% 100%, 89% 100%); transform: translate(18%, 70%) scale(.12, .05); opacity: 0; }
+}
+
+/* 7. ICON SWAP — a tab's icon blurs into its lit state. */
+.tab.active svg { animation: fx-icon-swap .38s ease-out both; }
+@keyframes fx-icon-swap { from { filter: blur(4px); opacity: .35; transform: scale(.78); } }
+
+/* 8. ODOMETER — Odometer: each digit rolls up and blurs as it moves. */
+.fx-odometer { display: inline-flex; font-variant-numeric: tabular-nums; }
+.fx-od-digit { display: inline-block; height: 1em; line-height: 1; overflow: hidden; }
+.fx-od-strip { display: flex; flex-direction: column; transform: translateY(calc(var(--d, 0) * -1em));
+  transition: transform .9s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 1) * 70ms), filter .9s ease calc(var(--i, 1) * 70ms); }
+.fx-od-strip::before { content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9'; white-space: pre; line-height: 1em; text-align: center; }
+/* The real number, for copy and screen readers; the strips are drawn with CSS so they add no text. */
+.fx-od-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fx-odometer { position: relative; }
+.fx-od-sym::before { content: attr(data-c); }
+.fx-od-digit .fx-od-strip { animation: fx-od-blur .9s ease calc(var(--i, 1) * 70ms) both; }
+@keyframes fx-od-blur { 0%, 100% { filter: none; } 40% { filter: blur(1.4px); } }
+
+/* 9. ICON TO SEARCH BAR — Partners: a magnifier that opens into a search bar. */
+.ps-search .search-field { flex: 0 0 44px !important; width: 44px; overflow: hidden; border-radius: 22px; cursor: text;
+  transition: flex-basis .42s cubic-bezier(.2, .8, .2, 1), width .42s cubic-bezier(.2, .8, .2, 1); }
+.ps-search:not(:focus-within):not(.has-value):not(.open) .search-field input { flex: 0 0 1px; width: 1px; min-width: 0; padding: 0; }
+.ps-search .search-field input { opacity: 0; transition: opacity .2s ease .1s; }
+.ps-search:focus-within .search-field, .ps-search.has-value .search-field, .ps-search.open .search-field { flex: 1 1 auto !important; width: auto; }
+.ps-search:focus-within .search-field input, .ps-search.has-value .search-field input, .ps-search.open .search-field input { opacity: 1; }
+.ps-search:not(:focus-within):not(.has-value):not(.open) { justify-content: space-between; }
+
+/* 10. RING TO CHECKBOX — lib/fx.ts ringCheck(): a spinning ring closes and draws its tick. */
+.fx-ring-check { position: fixed; z-index: 2500; width: 44px; height: 44px; pointer-events: none; animation: fx-rc-out .25s ease 1.05s forwards; }
+.fx-ring-check svg { width: 100%; height: 100%; overflow: visible; }
+.fx-ring-disc { fill: #16171b; opacity: .92; }
+.fx-ring { fill: none; stroke: #d8f542; stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 113; stroke-dashoffset: 85;
+  transform-origin: 22px 22px; animation: fx-ring-spin .45s linear 2, fx-ring-close .3s ease-out .45s forwards; }
+.fx-tick { fill: none; stroke: #d8f542; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: fx-tick .28s ease-out .72s forwards; }
+@keyframes fx-ring-spin { to { transform: rotate(360deg); } }
+@keyframes fx-ring-close { to { stroke-dashoffset: 0; } }
+@keyframes fx-tick { to { stroke-dashoffset: 0; } }
+@keyframes fx-rc-out { to { opacity: 0; transform: scale(.8); } }
+
+/* REDUCE MOTION: none of it. The search bar is simply open. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-edge-glow, .fx-arc-dot, .fx-ring-check { display: none !important; }
+  .fx-morph *, .coach-checkin-options > button, .ct-times > button, .tab.active svg, .fx-od-strip { animation: none !important; transition: none !important; }
+  .button, .coach-bubble-toggle, .top-log, .tour-next, .ps-invite { transition: none !important; scale: none !important; }
+  .coach-bubble-shell:not(.expanded) .coach-bubble-panel.genie { animation: none !important; visibility: hidden; }
+  .ps-search .search-field { flex: 1 1 auto !important; width: auto; transition: none; }
+  .ps-search .search-field input { opacity: 1; }
+}

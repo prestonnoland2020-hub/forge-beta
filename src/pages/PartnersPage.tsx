@@ -156,7 +156,7 @@ export function PartnersPage() {
 
   return <div className="stack-xl partners-page partners-slim">
     {/* ONE LINE: search, and invite beside it. */}
-    <form role="search" className="ps-search" onSubmit={event => { event.preventDefault(); if (results[0]?.relation === 'none') void pick(results[0]); }}>
+    <form role="search" className={`ps-search${username ? ' has-value' : ''}`} onClick={event => { if (!(event.target as HTMLElement).closest('button')) event.currentTarget.querySelector('input')?.focus(); }} onSubmit={event => { event.preventDefault(); if (results[0]?.relation === 'none') void pick(results[0]); }}>
       <SearchField id="partner-username" value={username} onChange={setUsername} autoCapitalize="none"
         placeholder="Find a partner" aria-label="Find a partner by name or username" />
       {myUsername && <button type="button" className="ps-invite" onClick={() => void share()}>Invite</button>}
