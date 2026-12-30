@@ -15,6 +15,9 @@ import { calculateEstimatedOneRepMax } from './src/lib/strength.ts';
 
 let fails = 0;
 const check = (l, c, d = '') => { console.log(`  ${c ? 'PASS' : 'FAIL'}  ${l}${d ? ` — ${d}` : ''}`); if (!c) fails++; };
+/* Goal deadlines sit a fixed distance ahead so the fixture never expires (it was pinned to Dec 30-31, 2026). */
+const ahead = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const DUE = ahead(120), DUE2 = ahead(121);
 const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
 
 /* His squat, bench and pull-up work as top_sets holds it. */
@@ -72,14 +75,14 @@ RUNS.forEach(([ago, miles], index) => {
 const records = [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
 
 const GOALS = [
-  { title: 'Squat 500', type: 'Strength', exercise: 'Squat', metric: 'Real 1RM', target: '500', unit: 'lb', date: '2026-12-30' },
-  { title: 'Bench 400', type: 'Strength', exercise: 'Bench', metric: 'Real 1RM', target: '400', unit: 'lb', date: '2026-12-30' },
-  { title: 'Pull Ups 200', type: 'Strength', exercise: 'Pull Ups', metric: 'Real 1RM', target: '200', unit: 'lb', date: '2026-12-31' },
-  { title: 'Mile', type: 'Endurance', exercise: 'Mile', target: '4:59', unit: '', date: '2026-12-31' },
+  { title: 'Squat 500', type: 'Strength', exercise: 'Squat', metric: 'Real 1RM', target: '500', unit: 'lb', date: DUE },
+  { title: 'Bench 400', type: 'Strength', exercise: 'Bench', metric: 'Real 1RM', target: '400', unit: 'lb', date: DUE },
+  { title: 'Pull Ups 200', type: 'Strength', exercise: 'Pull Ups', metric: 'Real 1RM', target: '200', unit: 'lb', date: DUE2 },
+  { title: 'Mile', type: 'Endurance', exercise: 'Mile', target: '4:59', unit: '', date: DUE2 },
   /* HE DOES HAVE ONE. It lives in athlete_settings rather than the goals
      table, which is why it is invisible to everything server-side and why the
      first read of this said he had no body-composition goal at all. */
-  { title: '200 lb body-weight goal', type: 'Body Composition', metric: 'Body weight', exercise: '', target: '200 lb', unit: 'lb', date: '2026-12-31' },
+  { title: '200 lb body-weight goal', type: 'Body Composition', metric: 'Body weight', exercise: '', target: '200 lb', unit: 'lb', date: DUE2 },
 ];
 
 console.log('\n  body weight — the thing it said could not be assessed');
@@ -105,7 +108,7 @@ const paths = goalTrajectories(GOALS, records);
 const squat = paths.find(path => path.goal === 'Squat 500');
 check('his squat single is what it demonstrates', squat.demonstrated === '475 lb', String(squat.demonstrated));
 check('it carries a weekly rate', Boolean(squat.weeklyRate), String(squat.weeklyRate));
-check('and where that rate lands him by December', /by 2026-12-30$/.test(squat.projected || ''), String(squat.projected));
+check('and where that rate lands him by December', new RegExp(`by ${DUE}$`).test(squat.projected || ''), String(squat.projected));
 check('and the rate that would be required instead', /lb\/week$/.test(squat.requiredRate || ''), String(squat.requiredRate));
 check('with a verdict, not a gap', ['On track', 'Behind the rate', 'No trend yet', 'Reached'].includes(squat.verdict), squat.verdict);
 

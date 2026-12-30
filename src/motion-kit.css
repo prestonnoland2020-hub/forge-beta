@@ -51,7 +51,7 @@
 
 /* 7. ICON SWAP — a tab's icon blurs into its lit state. */
 .tab.active svg { animation: fx-icon-swap .38s ease-out both; }
-@keyframes fx-icon-swap { from { filter: blur(4px); opacity: .35; transform: scale(.78); } }
+@keyframes fx-icon-swap { from { filter: blur(2px); opacity: .5; transform: scale(.9); } }
 
 /* 8. ODOMETER — Odometer: each digit rolls up and blurs as it moves. */
 .fx-odometer { display: inline-flex; font-variant-numeric: tabular-nums; }
