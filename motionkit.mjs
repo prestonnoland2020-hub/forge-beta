@@ -44,8 +44,8 @@ check('and the chat is fully closed after', shut);
 /* 7 + 8. Icon swap on the tab, odometer on Goals. */
 await p.evaluate(() => document.querySelector('.tab-bar a[href$="/goals"]')?.click()); await p.waitForTimeout(260); await shot(p, '07-08-icon-odometer');
 await p.waitForTimeout(1600);
-const od = await p.evaluate(() => [...document.querySelectorAll('.gx-foot .fx-odometer, .fx-odometer')].map(el => { const label = el.querySelector('.fx-od-text')?.textContent || ''; const digits = [...el.querySelectorAll('.fx-od-digit')].map(d => { const strip = d.querySelector('.fx-od-strip'); const r = d.getBoundingClientRect(); const q = strip.getBoundingClientRect(); return String(Math.round((r.top - q.top) / r.height)); }).join(''); return { label, digits }; }));
-check('Goals numbers roll and land on the right digits', od.length > 0 && od.every(x => x.label.replace(/\D/g, '') === x.digits), JSON.stringify(od));
+const od = await p.evaluate(() => { const s = document.querySelector('.gx-hero strong'); const r = s.getBoundingClientRect(); const ring = s.parentElement.getBoundingClientRect(); return { text: s.textContent, off: Math.abs((r.left + r.width / 2) - (ring.left + ring.width / 2)) }; });
+check('Goals counts up to a clean percent, centered in its ring', /^\d{1,3}%$/.test(od.text) && od.off < 2, JSON.stringify(od));
 check('the lit tab icon swapped in', await p.evaluate(() => getComputedStyle(document.querySelector('.tab.active svg')).animationName.includes('fx-icon-swap')));
 
 /* 9. Icon to search bar on Partners. */
