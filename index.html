@@ -96,16 +96,21 @@
       @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #forge-boot .fb-wedge{fill:#f3f5f5}}
       :root[data-theme="dark"] #forge-boot .fb-wedge{fill:#f3f5f5}
       #forge-boot.is-leaving{pointer-events:none;transition:opacity 260ms cubic-bezier(.4,0,1,1);opacity:0}
+      /* EDGE GLOW: the screen edges glow like Siri while Forge opens (motion-kit.css has the coach's). */
+      #forge-boot::before{content:'';position:fixed;inset:0;pointer-events:none;padding:7px;border-radius:46px;background:conic-gradient(from 0deg,#d8f542,#7f77dd,#5dcaa5,#ef9f27,#d8f542);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);filter:blur(9px);opacity:0}
       @media (prefers-reduced-motion:no-preference){
         #forge-boot svg g[class]{transform-box:view-box}
         #forge-boot .fb-arm1{animation:fb-arm 520ms cubic-bezier(.16,1,.3,1) 120ms both}
         #forge-boot .fb-arm2{animation:fb-arm 520ms cubic-bezier(.16,1,.3,1) 230ms both}
         #forge-boot .fb-wedge{animation:fb-drop 460ms cubic-bezier(.16,1,.3,1) 360ms both}
         #forge-boot .fb-base{animation:fb-rise 460ms cubic-bezier(.16,1,.3,1) 440ms both}
+        #forge-boot::before{animation:fb-glow 2.2s linear infinite,fb-glow-in 400ms ease forwards}
       }
       @keyframes fb-arm{from{opacity:0;transform:translate(260px,-260px)}}
       @keyframes fb-drop{from{opacity:0;transform:translateY(-170px)}}
       @keyframes fb-rise{from{opacity:0;transform:translate(-150px,150px)}}
+      @keyframes fb-glow{to{filter:blur(9px) hue-rotate(360deg)}}
+      @keyframes fb-glow-in{to{opacity:.9}}
     </style>
   </head>
   <body>

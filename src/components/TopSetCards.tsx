@@ -1,3 +1,4 @@
+import { arcTo, ringCheck } from '../lib/fx';
 import { useRef, useState } from 'react';
 import { DialField } from './NumberDial';
 import type { LibraryExercise } from '../features/training/TrainingLibraryProvider';
@@ -274,7 +275,7 @@ export function TopSetCards({ sets, onChange, onQuickLog, onEditLogged, loggedKe
               thing in the row. A correction genuinely needs its warning, and a
               blocked save genuinely needs its reason. Otherwise the footer is
               just the button. */}
-          <footer className={isCorrecting || blockedReason ? undefined : 'bare'}><span>{isCorrecting ? 'This replaces the completed result everywhere it is used.' : blockedReason}</span><button type="button" className="button top-set-save" disabled={!displayedSet.lift || !displayedSet.weight || !displayedSet.reps || Boolean(blockedReason && !isCorrecting)} onClick={() => { tap(); if (isCorrecting) { saveCorrection(); return; } onQuickLog(set); /* Saved, it folds back to its checklist line so the next lift is the next thing on screen. */ const key = rowKey(set, index); setOpenKeys(current => current.filter(item => item !== key)); setClosedKeys(current => [...current.filter(item => item !== key), key]); }}>{isCorrecting ? 'Save correction' : 'Save set'}</button></footer>
+          <footer className={isCorrecting || blockedReason ? undefined : 'bare'}><span>{isCorrecting ? 'This replaces the completed result everywhere it is used.' : blockedReason}</span><button type="button" className="button top-set-save" disabled={!displayedSet.lift || !displayedSet.weight || !displayedSet.reps || Boolean(blockedReason && !isCorrecting)} onClick={event => { tap(); if (isCorrecting) { saveCorrection(); return; } ringCheck(event.currentTarget); arcTo(event.currentTarget, '.top-insights'); onQuickLog(set); /* Saved, it folds back to its checklist line so the next lift is the next thing on screen. */ const key = rowKey(set, index); setOpenKeys(current => current.filter(item => item !== key)); setClosedKeys(current => [...current.filter(item => item !== key), key]); }}>{isCorrecting ? 'Save correction' : 'Save set'}</button></footer>
           {!isCorrecting && !logged && <div className="top-set-minor">{displayedSet.lift && <button type="button" className="text-button" onClick={() => setSwapKey(key => key === rowKey(set, index) ? null : rowKey(set, index))}>{swapKey === rowKey(set, index) ? 'Keep this lift' : 'Swap lift'}</button>}<button type="button" className="text-button danger" onClick={() => onRemove(index)}>Remove</button></div>}
         </>}
       </article>;

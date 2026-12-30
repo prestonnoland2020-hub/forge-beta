@@ -1,3 +1,4 @@
+import { Odometer } from '../components/MotionBits';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { GoalBuilder, type CreatedGoal } from '../components/GoalBuilder';
 import { useGoals } from '../features/goals/GoalsProvider';
@@ -227,7 +228,7 @@ export function GoalsPage({ embedded = false }: { embedded?: boolean } = {}) {
       return <section className={`gx-hero ring-${ringTone}`} aria-label="Goals overview">
         <div className="gx-ring">
           <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" className="gx-ring-track" /><circle cx="50" cy="50" r="42" className="gx-ring-fill" style={{ strokeDasharray: ring, strokeDashoffset: filled ? ring * (1 - average) : ring }} /></svg>
-          <strong><CountUp to={average * 100} />%</strong>
+          <strong><Odometer value={`${Math.round(average * 100)}%`} /></strong>
         </div>
         <div className="gx-hero-text">
           <span>Overall progress</span>
@@ -274,7 +275,7 @@ export function GoalsPage({ embedded = false }: { embedded?: boolean } = {}) {
               <span className="gx-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown} aria-label={`${goal.title}: ${shown}%`}>
                 <i style={{ width: filled ? `${Math.max(item.share === null ? 0 : 4, barWidth)}%` : '0%' }} />
               </span>
-              <span className="gx-foot"><b>{item.share === null ? (goal.type === 'Strength' ? 'Starts with your first set' : goal.type === 'Body Composition' ? 'Starts with a weigh-in' : /hyrox/i.test(`${goal.exercise || ''} ${goal.title}`) ? 'Starts with a HYROX time' : expectedRunMiles(goal) === null ? 'Starts with your first logged time' : 'Starts with your first run') : <><CountUp to={shown} delay={delay} format={value => `${Math.min(shown, Math.round(value))}`} />%</>}</b><small>{dueText(goal.date)}</small></span>
+              <span className="gx-foot"><b>{item.share === null ? (goal.type === 'Strength' ? 'Starts with your first set' : goal.type === 'Body Composition' ? 'Starts with a weigh-in' : /hyrox/i.test(`${goal.exercise || ''} ${goal.title}`) ? 'Starts with a HYROX time' : expectedRunMiles(goal) === null ? 'Starts with your first logged time' : 'Starts with your first run') : <><Odometer value={`${shown}%`} /></>}</b><small>{dueText(goal.date)}</small></span>
             </button>
             {isOpen && verdicts[index]?.prediction && <GoalPredictionCard verdict={verdicts[index]} date={goal.date} unit={setup?.units === 'Metric' ? 'kg' : 'lb'} hoursFirst={String(goal.unit || '').includes('hh:mm:ss')} now={item.current} quickWin={quickWins[index]} onAddQuickWin={win => saveGoal(win.goal, null)} />}
             {/* With a prediction, the card above already says where the goal lands;

@@ -1,3 +1,4 @@
+import { whileBusy } from '../../lib/fx';
 import { isDemoMode } from '../../lib/env';
 import { supabase } from '../../lib/supabase';
 import type { ParsedCircuit } from '../../lib/cardioParse';
@@ -44,7 +45,7 @@ export async function requestForgeCoach(request: ForgeCoachRequest, localFallbac
   let error: unknown = null;
   /* A dropped connection throws instead of returning an error object; it
      must land on the same "couldn't reach the coach" path, not the caller. */
-  try { const result = await supabase.functions.invoke('forge-coach', { body: request }); data = result.data; error = result.error; }
+  try { const result = await whileBusy(() => supabase.functions.invoke('forge-coach', { body: request })); data = result.data; error = result.error; }
   catch (reason) { error = reason; }
   if (error || !data?.answer) {
     let detail='The AI service did not return a response.';
@@ -71,7 +72,7 @@ export async function requestForgeCoach(request: ForgeCoachRequest, localFallbac
 export async function requestCardioParse(description: string, context: Record<string, unknown>, localFallback: ParsedCardioRows): Promise<ParsedCardioRows & { source: 'ai' | 'local'; error?: string }> {
   if (isDemoMode) return { ...localFallback, source: 'local' };
   try {
-    const { data, error } = await supabase.functions.invoke('forge-coach', { body: { question: description, scope: 'cardio-log', context } });
+    const { data, error } = await whileBusy(() => supabase.functions.invoke('forge-coach', { body: { question: description, scope: 'cardio-log', context } }));
     if (error || !data?.cardio?.rows?.length) {
       let detail = 'The AI logger did not return rows.';
       const response = (error as { context?: Response } | null)?.context;

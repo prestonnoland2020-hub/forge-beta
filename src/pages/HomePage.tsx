@@ -34,6 +34,7 @@ import { canonicalLiftKey } from '../lib/liftAliases';
 import { bodyweightRows } from '../lib/guided/bodyweightSets';
 import '../today-picks.css';
 import { AppTour } from '../components/AppTour';
+import { MorphText } from '../components/MotionBits';
 
 const todayIso = () => {
   const now = new Date();
@@ -389,7 +390,7 @@ export function HomePage() {
           says how. A first-time lift says how to find its number instead. */}
       {objective && <div className="tp-goal">
         <small>Today’s goal</small>
-        <h3>{objective.exercise} {objective.weight > 0 ? <>{objective.weight}<em> {weightUnit}</em> × {objective.reps}</> : <>· find your {objective.reps}</>}</h3>
+        <h3><MorphText text={objective.exercise} /> {objective.weight > 0 ? <>{objective.weight}<em> {weightUnit}</em> × {objective.reps}</> : <>· find your {objective.reps}</>}</h3>
         {why && <p className="tp-why">{why}</p>}
         {/* ONE LINE OF HOW, not three: the rows below already say the rest. */}
         <p className="tp-how">{objective.weight > 0
