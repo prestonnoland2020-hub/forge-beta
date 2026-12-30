@@ -132,7 +132,7 @@ check('gaining toward 200 from 192 is a rate, not a gap', Boolean(body.weeklyRat
 check('the rate is weeks of evidence, not a fortnight of water',
   Math.abs(Number(String(body.weeklyRate).replace(/[^0-9.-]/g, ''))) < 0.5, String(body.weeklyRate));
 check('so the projection stays in the realm of the possible',
-  Math.abs(Number(String(body.projected).replace(/[^0-9.-]/g, '').slice(0, 5)) - 192) < 12, String(body.projected));
+  Math.abs(Number((String(body.projected).match(/-?\d+(\.\d+)?/) || ['NaN'])[0]) - 192) < 12, String(body.projected));
 check('and a verdict', ['On track', 'Behind the rate', 'No trend yet', 'Reached'].includes(body.verdict), body.verdict);
 
 console.log(fails ? `\n${fails} failing` : '\nAll checks passed');
